@@ -1,0 +1,59 @@
+name: build-windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Fetch LGPL ffmpeg + Deno (checksum-verified)
+        run: python scripts/fetch_deps.py
+
+      - name: Tests (unit + local end-to-end with the bundled LGPL ffmpeg + offscreen GUI)
+        env:
+          QT_QPA_PLATFORM: offscreen
+          TEKGRAB_TEST_FFMPEG: ${{ github.workspace }}\vendor\ffmpeg\bin\ffmpeg.exe
+        run: python -m pytest -q
+
+      - name: PyInstaller one-folder build
+        run: pyinstaller packaging/tekgrab.spec --noconfirm
+
+      - name: Smoke-test the frozen CLI
+        run: |
+          dist\TekGrab\tekgrab-cli.exe --version
+          if (!(Test-Path dist\TekGrab\_internal\ffmpeg\bin\ffmpeg.exe)) { throw "ffmpeg not bundled" }
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          $v = python -c "import sys; sys.path.insert(0,'src'); from tekgrab.branding import APP_NAME, APP_VERSION; print(f'{APP_NAME}-{APP_VERSION}-win64')"
+          Copy-Item README.md, LICENSE, THIRD_PARTY_NOTICES.md dist\TekGrab\
+          Compress-Archive -Path dist\TekGrab\* -DestinationPath "dist\$v.zip"
+          (Get-FileHash "dist\$v.zip" -Algorithm SHA256).Hash + "  $v.zip" | Out-File "dist\$v.zip.sha256" -Encoding ascii
+          echo "ZIP_NAME=$v" >> $env:GITHUB_ENV
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ZIP_NAME }}
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          retention-days: 30

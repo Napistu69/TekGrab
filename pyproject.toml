@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tekgrab"
+version = "0.1.0"
+description = "Open-source video & audio downloader (yt-dlp + ffmpeg, PySide6 GUI)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+  "yt-dlp[default]>=2026.12.6",
+  "PySide6-Essentials>=6.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyinstaller>=6.10"]
+
+[project.scripts]
+tekgrab-cli = "tekgrab.__main__:main"
+
+[project.gui-scripts]
+tekgrab = "tekgrab.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["network: needs internet access (skipped unless TEKGRAB_NETWORK_TESTS=1)"]
