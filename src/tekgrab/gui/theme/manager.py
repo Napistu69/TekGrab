@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QColor, QFont, QGuiApplication
@@ -9,7 +10,7 @@ from PySide6.QtWidgets import QApplication
 
 from . import fonts
 from .custom import build_theme
-from .palette import Appearance, Theme
+from .palette import APPEARANCE_FILE, Appearance, Theme
 from .qss import build_qss
 
 _RGBA = re.compile(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)")
@@ -31,9 +32,11 @@ def css_color(value: str, opacity: float = 1.0) -> QColor:
 class ThemeManager(QObject):
     changed = Signal()
 
-    def __init__(self, appearance: Appearance | None = None):
+    def __init__(self, appearance: Appearance | None = None, path: Path | None = None):
+        """path: where appearance.json is saved (None = keep choices in memory only, e.g. tests/screenshots)."""
         super().__init__()
         self.appearance = appearance or Appearance()
+        self.path = Path(path) if path else None
         self._cache_key = None
         self._cache = None
 
@@ -95,9 +98,20 @@ class ThemeManager(QObject):
             app.setStyleSheet(build_qss(self.theme, self.base_px, self.family, fonts.mono_family()))
         self.changed.emit()
 
+    def save(self) -> bool:
+        """Write appearance.json if this manager has a path. Returns False if it could not be written."""
+        if self.path is None:
+            return True
+        try:
+            self.appearance.save(self.path)
+            return True
+        except OSError:
+            return False
+
     def set_appearance(self, **changes) -> None:
         for k, v in changes.items():
             setattr(self.appearance, k, v)
+        self.save()
         self.apply()
 
 
@@ -105,10 +119,21 @@ _manager: ThemeManager | None = None
 
 
 def manager() -> ThemeManager:
+    """The app-wide theme manager. Until an app calls install(), it holds the defaults in memory."""
     global _manager
     if _manager is None:
-        _manager = ThemeManager(Appearance.load())
+        _manager = ThemeManager(Appearance())
     return _manager
+
+
+def install(settings_dir: Path | None) -> ThemeManager:
+    """Load <settings_dir>/appearance.json (defaults if missing) and make it the app-wide manager.
+
+    Each app passes its own settings folder, so every TekTribe tool keeps its own look."""
+    path = Path(settings_dir) / APPEARANCE_FILE if settings_dir else None
+    m = ThemeManager(Appearance.load(path) if path else Appearance(), path)
+    set_manager(m)
+    return m
 
 
 def set_manager(m: ThemeManager) -> None:

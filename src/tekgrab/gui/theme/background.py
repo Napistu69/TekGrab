@@ -170,3 +170,16 @@ def make_backdrop(theme: Theme, width: int, height: int, dpr: float = 1.0, pictu
     sharp.setDevicePixelRatio(dpr)
     blur.setDevicePixelRatio(dpr)
     return Backdrop(sharp, blur, grain_tile(dpr))
+
+
+def mica_backdrop(theme: Theme, width: int, height: int, dpr: float = 1.0) -> Backdrop:
+    """Backdrop for Windows 11 Mica: a see-through wash of the theme's base colour, so the system material
+    shows through while panels keep their tint and the text keeps its contrast."""
+    pw, ph = max(1, int(width * dpr)), max(1, int(height * dpr))
+    img = QImage(pw, ph, QImage.Format_ARGB32_Premultiplied)
+    base = QColor(theme.base)
+    base.setAlpha(150)
+    img.fill(base)
+    pm = QPixmap.fromImage(img)
+    pm.setDevicePixelRatio(dpr)
+    return Backdrop(pm, pm, grain_tile(dpr))

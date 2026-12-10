@@ -14,6 +14,7 @@ from tekgrab.gui.theme import (DEFAULT_THEME, THEMES, Appearance, ThemeManager, 
 from tekgrab.gui.theme.colour import contrast, hls, luminance, off_doctrine_hue  # noqa: E402
 from tekgrab.gui.theme.palette import FONT_SIZE_MAX, FONT_SIZE_MIN  # noqa: E402
 from tekgrab.gui.theme.qss import build_qss  # noqa: E402
+from tekgrab.gui.theme.manager import manager  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -24,8 +25,8 @@ def app():
 
 
 @pytest.fixture(autouse=True)
-def fresh_manager(app):
-    m = ThemeManager(Appearance())
+def fresh_manager(app, isolated_config):
+    m = ThemeManager(Appearance(), isolated_config / "appearance.json")
     set_manager(m)
     yield m
 
@@ -130,7 +131,7 @@ def test_settings_panel_has_appearance_and_theme_switch_takes_effect(app, fresh_
     ap = fresh_manager.appearance
     assert (ap.theme, ap.font_size, ap.background) == ("teal", 14, False)
     assert win._settings_open and win.settings_panel.isVisible()       # panel reopens after the restyle
-    saved = Appearance.load()                                           # and the choice was written to disk
+    saved = Appearance.load(manager().path)                                           # and the choice was written to disk
     assert (saved.theme, saved.font_size, saved.background) == ("teal", 14, False)
     win.close()
 
@@ -273,14 +274,14 @@ def test_settings_panel_colour_controls_apply_save_and_reset(app, fresh_manager)
     pump(app, 0.4)
     assert fresh_manager.appearance.custom_accent == "#E5573B"
     assert fresh_manager.theme.accent == "#E5573B"
-    assert Appearance.load().custom_accent == "#E5573B"                          # saved to appearance.json
+    assert Appearance.load(manager().path).custom_accent == "#E5573B"                          # saved to appearance.json
     win.settings_panel.colour_rows["text"].edit.setText("#3A3A3A")               # typing previews live...
     assert "hard to read" in win.settings_panel.notes_label.text()
     assert fresh_manager.appearance.custom_text == ""                            # ...but is not saved until committed
     win.settings_panel.reset_colours_btn.click()
     pump(app, 0.4)
     assert not fresh_manager.appearance.has_custom_colours()
-    assert not Appearance.load().has_custom_colours()
+    assert not Appearance.load(manager().path).has_custom_colours()
     assert fresh_manager.theme is THEMES["tektribe"]
     win.close()
 

@@ -287,13 +287,18 @@ class GlassPanel(QFrame):
 
 
 class ThumbWidget(QWidget):
-    """Procedural stand-in for a video thumbnail."""
+    """A rounded picture tile: a real image if set_pixmap() was given one, else a soft gradient stand-in."""
 
     def __init__(self, hue: int = 150, w: int = 124, h: int = 70, duration: str = "", audio: bool = False, parent=None):
         super().__init__(parent)
         self.hue, self.duration, self.audio = hue, duration, audio
         self._w, self._h = w, h
+        self.pixmap = None
         self.setFixedSize(round(w * mgr().base_px / 14), round(h * mgr().base_px / 14))
+
+    def set_pixmap(self, pm) -> None:
+        self.pixmap = pm if pm is not None and not pm.isNull() else None
+        self.update()
 
     def paintEvent(self, ev):
         p = QPainter(self)
@@ -302,6 +307,37 @@ class ThumbWidget(QWidget):
         path = QPainterPath()
         path.addRoundedRect(r, 9, 9)
         p.setClipPath(path)
+        if self.pixmap is not None:
+            self._paint_picture(p, r)
+        else:
+            self._paint_placeholder(p, r)
+        if self.duration:
+            f = mgr().ui_font(0.74, 600)
+            p.setFont(f)
+            fm = QFontMetrics(f)
+            tw = fm.horizontalAdvance(self.duration) + 10
+            br = QRectF(r.right() - tw - 5, r.bottom() - fm.height() - 7, tw, fm.height() + 3)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(0, 0, 0, 160))
+            p.drawRoundedRect(br, 5, 5)
+            p.setPen(QColor(255, 255, 255, 235))
+            p.drawText(br, Qt.AlignCenter, self.duration)
+        p.setClipping(False)
+        p.setPen(QPen(QColor(255, 255, 255, 36), 1))
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(path)
+        p.end()
+
+    def _paint_picture(self, p: QPainter, r: QRectF) -> None:
+        p.setRenderHint(QPainter.SmoothPixmapTransform, True)
+        pm = self.pixmap
+        sw, sh = pm.width(), pm.height()
+        scale = max(r.width() / max(1, sw), r.height() / max(1, sh))
+        cw, ch = r.width() / scale, r.height() / scale
+        src = QRectF((sw - cw) / 2, (sh - ch) / 2, cw, ch)
+        p.drawPixmap(r, pm, src)
+
+    def _paint_placeholder(self, p: QPainter, r: QRectF) -> None:
         g = QLinearGradient(r.topLeft(), r.bottomRight())
         g.setColorAt(0, QColor.fromHsl(self.hue % 360, 150, 92))
         g.setColorAt(1, QColor.fromHsl((self.hue - 20) % 360, 130, 40))
@@ -319,22 +355,6 @@ class ThumbWidget(QWidget):
         p.drawEllipse(c, rad, rad)
         draw_icon(p, "music" if self.audio else "play", QRectF(c.x() - rad * 0.62, c.y() - rad * 0.62, rad * 1.24, rad * 1.24),
                   QColor(255, 255, 255, 235), 2.0)
-        if self.duration:
-            f = mgr().ui_font(0.74, 600)
-            p.setFont(f)
-            fm = QFontMetrics(f)
-            tw = fm.horizontalAdvance(self.duration) + 10
-            br = QRectF(r.right() - tw - 5, r.bottom() - fm.height() - 7, tw, fm.height() + 3)
-            p.setPen(Qt.NoPen)
-            p.setBrush(QColor(0, 0, 0, 160))
-            p.drawRoundedRect(br, 5, 5)
-            p.setPen(QColor(255, 255, 255, 235))
-            p.drawText(br, Qt.AlignCenter, self.duration)
-        p.setClipping(False)
-        p.setPen(QPen(QColor(255, 255, 255, 36), 1))
-        p.setBrush(Qt.NoBrush)
-        p.drawPath(path)
-        p.end()
 
 
 class KbdFocus:
@@ -611,11 +631,12 @@ class CaptionButton(QAbstractButton):
 
 
 class AppMark(QWidget):
-    """TekGrab's logo mark, drawn in code: a rounded tile with a download arrow."""
+    """The app's logo mark, drawn in code: a rounded gradient tile with one line icon (e.g. "download")."""
 
-    def __init__(self, size: int = 20, parent=None):
+    def __init__(self, size: int = 20, glyph: str = "grid", parent=None):
         super().__init__(parent)
         self._s = size
+        self.glyph = glyph
         k = mgr().base_px / 14
         self.setFixedSize(round(size * k), round(size * k))
 
@@ -630,7 +651,7 @@ class AppMark(QWidget):
         p.setBrush(QBrush(g))
         p.setPen(Qt.NoPen)
         p.drawRoundedRect(r, r.width() * 0.28, r.width() * 0.28)
-        draw_icon(p, "download", r.adjusted(r.width() * 0.17, r.width() * 0.17, -r.width() * 0.17, -r.width() * 0.17),
+        draw_icon(p, self.glyph, r.adjusted(r.width() * 0.17, r.width() * 0.17, -r.width() * 0.17, -r.width() * 0.17),
                   QColor(t.action_text), 2.3)
         p.end()
 
@@ -638,12 +659,12 @@ class AppMark(QWidget):
 class TitleBar(QWidget):
     """Slim custom title bar: logo + name on the left, minimise / maximise / close on the right. Drag to move."""
 
-    def __init__(self, title: str, parent=None):
+    def __init__(self, title: str, glyph: str = "grid", parent=None):
         super().__init__(parent)
         lay = QHBoxLayout(self)
         lay.setContentsMargins(12, 0, 0, 0)
         lay.setSpacing(9)
-        lay.addWidget(AppMark(18))
+        lay.addWidget(AppMark(18, glyph))
         self.title = QLabel(title)
         self.title.setProperty("role", "dim")
         lay.addWidget(self.title)

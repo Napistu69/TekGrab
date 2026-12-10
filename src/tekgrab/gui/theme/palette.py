@@ -14,7 +14,6 @@ import tempfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from ... import paths
 from .colour import clean_hex
 
 
@@ -212,6 +211,8 @@ FONT_SIZE_MIN, FONT_SIZE_MAX, FONT_SIZE_DEFAULT = 7, 28, 10      # points, same 
 UI_SCALE_CHOICES = (100, 125, 150, 175, 200)                      # percent; 0 = Auto
 UI_SCALE_MAX = 200
 
+APPEARANCE_FILE = "appearance.json"   # lives in each app's own settings folder
+
 COLOUR_KEYS = ("text", "accent", "bg", "action")
 # (key, label, appearance attribute) - same four options and wording as the other tools
 COLOUR_ROWS = (("text", "Text colour", "custom_text"), ("accent", "Accent colour", "custom_accent"),
@@ -227,15 +228,12 @@ class Appearance:
     font_size: int = FONT_SIZE_DEFAULT
     ui_scale: int = 0                # 0 = Auto, else 100..200 (percent)
     native_frame: bool = False       # True = ordinary Windows title bar instead of the slim one
+    mica: bool = False               # Windows 11 only: let the system Mica material show through (off = painted glass)
     custom_text: str = ""
     custom_accent: str = ""
     custom_bg: str = ""
     custom_action: str = ""
     extra: dict = field(default_factory=dict)
-
-    @staticmethod
-    def file() -> Path:
-        return paths.config_dir() / "appearance.json"
 
     def overrides(self) -> dict:
         return {"text": self.custom_text, "accent": self.custom_accent, "bg": self.custom_bg, "action": self.custom_action}
@@ -267,19 +265,23 @@ class Appearance:
             a.ui_scale = 0 if scale == 0 else int(min(UI_SCALE_MAX, max(100, round(scale))))
         if isinstance(data.get("native_frame"), bool):
             a.native_frame = data["native_frame"]
+        if isinstance(data.get("mica"), bool):
+            a.mica = data["mica"]
         for key in ("custom_text", "custom_accent", "custom_bg", "custom_action"):
             setattr(a, key, clean_hex(data.get(key, "")))
         return a
 
     @classmethod
-    def load(cls, path: Path | None = None) -> "Appearance":
+    def load(cls, path: Path) -> "Appearance":
+        """Read appearance.json. A missing or broken file gives the defaults (never raises)."""
         try:
-            return cls.from_dict(json.loads((path or cls.file()).read_text(encoding="utf-8")))
+            return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
         except (OSError, ValueError):
             return cls()
 
-    def save(self, path: Path | None = None) -> Path:
-        path = path or self.file()
+    def save(self, path: Path) -> Path:
+        """Atomic write: a crash mid-save never leaves a half-written file."""
+        path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".appearance-", suffix=".json")
         with os.fdopen(fd, "w", encoding="utf-8") as fh:

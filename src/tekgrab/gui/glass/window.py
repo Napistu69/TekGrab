@@ -209,7 +209,7 @@ class GlassWindow(QWidget):
         for k, v in changes.items():
             setattr(m.appearance, k, v)
         try:
-            m.appearance.save()
+            m.save()
         except OSError:
             pass
         QTimer.singleShot(0, lambda: self._restyle(frame_changed))

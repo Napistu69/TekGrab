@@ -47,6 +47,12 @@ def install_wheel(blob: bytes, sha256: str, target: Path) -> None:
         zf.extractall(target)
 
 
+def check_ytdlp(current: str) -> tuple[bool, str]:
+    """Only looks: returns (newer_available, latest_version). Installs nothing."""
+    ver, _, _ = latest_wheel("yt-dlp")
+    return _norm(ver) > _norm(current), ver
+
+
 def update_ytdlp(current: str) -> str:
     """Returns a human-readable result. New code is used after restarting the app."""
     ver, url, sha = latest_wheel("yt-dlp")

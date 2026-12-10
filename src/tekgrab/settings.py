@@ -49,6 +49,7 @@ class Settings:
     js_runtime_path: str = ""
     smart_mode: bool = False
     responsibility_notice_seen: bool = False   # first-run notice shown once
+    app_update_check: bool = False             # check GitHub for a newer TekGrab at start-up (off = never online unless asked)
     last: SmartPreset = field(default_factory=SmartPreset)
 
     # ---- persistence -------------------------------------------------
