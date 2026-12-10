@@ -239,7 +239,8 @@ def select_audio(formats: list[dict], target: str) -> Selection:
         # (e.g. "233") that look like the biggest audio but answer 403 Forbidden.
         known = 1 if f.get("acodec") not in (None, "") else 0
         direct = 1 if str(f.get("protocol") or "https").startswith("http") and "m3u8" not in str(f.get("protocol") or "") else 0
-        return (known, direct, 1 if ac in copyable else 0, int(f.get("language_preference") or 0), 0 if _is_video(f) else 1,
+        plain = 0 if "drc" in str(f.get("format_id") or "").lower() or "drc" in str(f.get("format_note") or "").lower() else 1
+        return (known, direct, 1 if ac in copyable else 0, plain, int(f.get("language_preference") or 0), 0 if _is_video(f) else 1,
                 float(f.get("abr") or f.get("tbr") or 0))
 
     a = max(auds, key=akey)

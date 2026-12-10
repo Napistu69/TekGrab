@@ -1,6 +1,8 @@
 """yt-dlp + ffmpeg orchestration: probe a URL, download one item, finalize the file."""
 from __future__ import annotations
 
+import copy
+
 import hashlib
 import shutil
 import threading
@@ -237,7 +239,13 @@ def download(url: str, spec: OutputSpec, settings: Settings, on_progress: Callab
 
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=False, process=True)
+            # Keep the raw extractor result for the real download. Re-processing an already processed
+            # result leaves stale per-format fields behind, and YouTube answers those with 403 Forbidden
+            # (found live on Caminandes 3, audio only). The processed copy is only used to choose formats.
+            raw = ydl.extract_info(url, download=False, process=False)
+            if raw is None:
+                raise EngineError("Nothing found at this link.")
+            info = ydl.process_ie_result(copy.deepcopy(raw), download=False)
             if info is None:
                 raise EngineError("Nothing found at this link.")
             fmts = info.get("formats") or []
@@ -252,7 +260,7 @@ def download(url: str, spec: OutputSpec, settings: Settings, on_progress: Callab
             opts["merge_output_format"] = sel.merge_container or "mkv"
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
-                result = ydl.process_ie_result(dict(info), download=True)
+                result = ydl.process_ie_result(copy.deepcopy(raw), download=True)
         except yt_dlp.utils.DownloadError as exc:
             if not (spec.subtitles and "subtitle" in str(exc).lower()) or cancel.is_set():
                 raise
@@ -261,7 +269,7 @@ def download(url: str, spec: OutputSpec, settings: Settings, on_progress: Callab
             for key in ("writesubtitles", "writeautomaticsub", "subtitleslangs", "subtitlesformat", "postprocessors"):
                 opts.pop(key, None)
             with yt_dlp.YoutubeDL(opts) as ydl:
-                result = ydl.process_ie_result(dict(info), download=True)
+                result = ydl.process_ie_result(copy.deepcopy(raw), download=True)
     except Cancelled:
         raise
     except yt_dlp.utils.DownloadCancelled as exc:

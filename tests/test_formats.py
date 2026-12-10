@@ -132,3 +132,13 @@ def test_audio_skips_codecless_hls_playlist_that_would_403():
                             "tbr": 9999, "format_note": "Default, low"}]
     for target in ("mp3", "m4a", "opus"):
         assert fm.select_audio(fmts, target).audio_id != "233"
+
+
+def test_audio_prefers_plain_track_over_drc_variant():
+    """YouTube also lists '-drc' (squashed dynamic range) copies of 251/140 at the same bitrate."""
+    fmts = yt_formats() + [{"format_id": "251-drc", "acodec": "opus", "vcodec": "none", "abr": 999, "protocol": "https",
+                            "format_note": "medium, DRC"},
+                           {"format_id": "140-drc", "acodec": "mp4a.40.2", "vcodec": "none", "abr": 999, "protocol": "https",
+                            "format_note": "medium, DRC"}]
+    assert fm.select_audio(fmts, "mp3").audio_id == "251"
+    assert fm.select_audio(fmts, "m4a").audio_id == "140"

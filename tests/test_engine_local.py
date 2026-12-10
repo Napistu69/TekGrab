@@ -91,3 +91,25 @@ def test_drm_errors_become_friendly(settings):
     from tekgrab.ytdlp_loader import yt_dlp
     err = engine._friendly(yt_dlp.utils.DownloadError("ERROR: [generic] x: This video is DRM protected"))
     assert isinstance(err, fm.DrmError) and "Not supported" in str(err)
+
+
+@pytest.mark.parametrize("mode", ["audio", "video"])
+def test_download_never_reprocesses_an_already_processed_result(server, settings, monkeypatch, mode):
+    """Regression: TekGrab handed yt-dlp an already processed result to download again. YouTube answered the
+    stale per-format fields with HTTP 403 (live: Caminandes 3, MP3). Each download must start from raw data."""
+    import yt_dlp
+    real = yt_dlp.YoutubeDL.process_ie_result
+    seen = []
+
+    def spy(self, ie_result, download=True, extra_info=None):
+        seen.append((download, bool(ie_result.get("_tekgrab_processed"))))
+        out = real(self, ie_result, download, extra_info)
+        if not download and isinstance(out, dict):
+            out["_tekgrab_processed"] = True
+        return out
+
+    monkeypatch.setattr(yt_dlp.YoutubeDL, "process_ie_result", spy)
+    spec = engine.OutputSpec("audio", audio_format="mp3") if mode == "audio" else engine.OutputSpec("video", "mp4", 0)
+    engine.download(server, spec, settings)
+    downloads = [stale for dl, stale in seen if dl]
+    assert downloads and not any(downloads)
