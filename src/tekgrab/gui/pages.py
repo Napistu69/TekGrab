@@ -393,10 +393,10 @@ class HistoryPage(QWidget):
 
     def refresh(self):
         while self.box.count():
-            it = self.box.takeAt(0)
-            if it.widget():
-                it.widget().setParent(None)
-                it.widget().deleteLater()
+            w = self.box.takeAt(0).widget()     # hold it: the item forgets its widget once unparented
+            if w is not None:
+                w.setParent(None)
+                w.deleteLater()
         if not self.win.history.entries:
             self.box.addWidget(label("Nothing here yet. Finished downloads show up here.", "dim"))
             return

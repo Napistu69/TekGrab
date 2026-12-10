@@ -251,3 +251,17 @@ def test_plan_line_is_friendly_when_site_lists_no_formats(app, kit, tmp_path):
     win.download_page.mode.set_current("audio", emit=True)
     assert "best audio available" in win.download_page.plan.text() and "MP3" in win.download_page.plan.text()
     win.close()
+
+
+def test_history_page_refreshes_repeatedly_without_errors(app, kit, tmp_path):
+    """Regression (found on Windows): refresh() read item.widget() again after setParent(None), got None and
+    crashed inside the job-finished slot, so the History page could go stale after a real download."""
+    win = make(tmp_path)
+    page = win.pages["history"]
+    page.refresh()                                   # replaces the "Nothing here yet" label
+    f = tmp_path / "a.mp4"
+    f.write_bytes(b"x")
+    win.history.add("Caminandes 3", "https://example.org/v", f, "MP4 1080p")
+    page.refresh()                                   # replaces real cards
+    page.refresh()
+    win.close()
