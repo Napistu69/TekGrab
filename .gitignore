@@ -6,3 +6,4 @@ dist/
 vendor/
 .pytest_cache/
 *.egg-info/
+shots/
