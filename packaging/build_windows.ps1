@@ -5,7 +5,8 @@ Run from the repo folder in PowerShell:
     powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
 Options:
     -SkipTests     build without running the test suite (faster; not what CI does)
-    -Python <cmd>  Python launcher to use (default: "py -3.12", same Python version as CI)
+    -Python <cmd>  Python 3.12 to use: a full path to python.exe, or a launcher command (default: "py -3.12",
+                   the same Python version as CI)
 
 Needs: Python 3.12 from python.org (or the Microsoft Store), and internet for the downloads below.
 Downloads (all checksum-checked or pinned):
@@ -22,10 +23,23 @@ param(
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)
 function Step($t) { Write-Host "`n== $t ==" -ForegroundColor DarkYellow }
-function Run($cmd) { Write-Host "> $cmd"; Invoke-Expression $cmd; if ($LASTEXITCODE -ne 0) { throw "Failed: $cmd" } }
+function Run($cmd) {
+    # Windows PowerShell 5.1 treats any text a program writes to stderr (pip warnings, pytest) as an error
+    # when ErrorActionPreference is Stop, so relax it for the program and judge by its exit code instead.
+    Write-Host "> $cmd"
+    $prev = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    try { Invoke-Expression $cmd } finally { $ErrorActionPreference = $prev }
+    if ($LASTEXITCODE -ne 0) { throw "Failed (exit $LASTEXITCODE): $cmd" }
+}
+function PythonCmd($spec) {
+    if (Test-Path -LiteralPath $spec) { return "& '$((Resolve-Path -LiteralPath $spec).Path)'" }
+    return $spec
+}
 
 Step "1/7  Python virtual environment (.venv-build)"
-if (!(Test-Path .venv-build\Scripts\python.exe)) { Run "$Python -m venv .venv-build" }
+if (!(Test-Path .venv-build\Scripts\python.exe)) { Run "$(PythonCmd $Python) -m venv .venv-build" }
+$ver = & .venv-build\Scripts\python.exe -c "import sys; print('%d.%d' % sys.version_info[:2])"
+if ($ver -ne "3.12") { throw "Need Python 3.12 (found $ver). Delete .venv-build and run again with -Python <path to python 3.12>." }
 $py = (Resolve-Path .venv-build\Scripts\python.exe).Path
 Run "& '$py' -m pip install --upgrade pip"
 Run "& '$py' -m pip install -e "".[dev]"""
