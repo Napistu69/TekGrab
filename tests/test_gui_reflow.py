@@ -17,7 +17,8 @@ from tekgrab.gui.theme.palette import FONT_SIZE_MAX  # noqa: E402
 MAIN_PAGES = ("download", "queue", "history", "about")
 SETTINGS_PAGES = ("general", "downloads", "formats", "network", "appearance", "advanced")
 # (font size, UI scale %, window width): the realistic worst cases from the brief
-COMBOS = [(FONT_SIZE_MAX, 200, 2560), (10, 150, 1920), (20, 200, 2560)]
+# 2100 stands in for a font that is ~13% wider than the box's (the Windows PC's fonts were)
+COMBOS = [(FONT_SIZE_MAX, 200, 2560), (FONT_SIZE_MAX, 200, 2100), (10, 150, 1920), (20, 200, 2560)]
 
 
 @pytest.fixture(scope="module")
@@ -199,4 +200,32 @@ def test_theme_tiles_never_overlap(app, isolated_config, tmp_path, font, scale, 
         for b in rects[i + 1:]:
             assert not a.intersects(b), f"theme tiles overlap at font {font}, scale {scale}%: {a} vs {b}"
         assert a.width() >= tiles[i].width() - 1
+    win.close()
+
+
+@pytest.mark.parametrize("font,scale,width", [(FONT_SIZE_MAX, 200, 1700), (FONT_SIZE_MAX, 200, 1400)])
+def test_sideways_bar_reaches_the_whole_main_page(app, isolated_config, tmp_path, font, scale, width):
+    """Safety net: if a page still cannot fit, the sideways scroll bar must reach all of it."""
+    win = build(app, isolated_config, tmp_path, font, scale, width)
+    for key in MAIN_PAGES:
+        settle(app, win, lambda k=key: win.navigate(k))
+        sa = win.pages[key].findChildren(QScrollArea)[0]
+        inner = sa.widget().minimumSizeHint().width()
+        assert sa.horizontalScrollBar().maximum() + sa.viewport().width() >= inner - 2, key
+    win.close()
+
+
+def test_link_bar_wraps_its_buttons_under_the_field_when_narrow(app, isolated_config, tmp_path):
+    from tekgrab.gui.cards import UrlBar
+    win = build(app, isolated_config, tmp_path, 10, 100, 1500)
+    bar = win.pages["download"].findChildren(UrlBar)[0]
+    settle(app, win, lambda: win.navigate("download"))
+    assert abs(bar.paste.geometry().center().y() - bar.edit.geometry().center().y()) <= 2      # roomy: one row
+    win.close()
+    win = build(app, isolated_config, tmp_path, FONT_SIZE_MAX, 200, 2100)
+    bar = win.pages["download"].findChildren(UrlBar)[0]
+    settle(app, win, lambda: win.navigate("download"))
+    assert bar.paste.y() >= bar.edit.geometry().bottom() and bar.go.y() >= bar.edit.geometry().bottom()   # narrow: under the field
+    assert bar.edit.width() >= bar.width() - 2 * bar.layout().contentsMargins().left() - 2
+    assert bar.paste.geometry().right() <= bar.width() and bar.go.geometry().right() <= bar.width()
     win.close()

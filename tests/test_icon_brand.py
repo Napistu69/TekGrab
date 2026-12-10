@@ -41,13 +41,14 @@ def test_icon_loads_in_qt_and_is_found_by_paths():
 
 
 def test_small_icons_are_not_blank_and_have_a_bright_glyph():
-    from PIL import Image
+    pytest.importorskip("PySide6")
+    from PySide6.QtGui import QImage
     for s in (16, 24, 32):
-        im = Image.open(ROOT / "packaging" / "icon" / f"tekgrab-icon-{s}.png").convert("RGBA")
-        px = list(im.convert("RGBA").tobytes())
-        px = [tuple(px[i:i + 4]) for i in range(0, len(px), 4)]
-        opaque = [p for p in px if p[3] > 200]
-        bright = [p for p in opaque if min(p[:3]) > 120]       # the off-white / gold glyph
+        im = QImage(str(ROOT / "packaging" / "icon" / f"tekgrab-icon-{s}.png")).convertToFormat(QImage.Format_RGBA8888)
+        assert not im.isNull()
+        px = [im.pixelColor(x, y) for y in range(im.height()) for x in range(im.width())]
+        opaque = [c for c in px if c.alpha() > 200]
+        bright = [c for c in opaque if min(c.red(), c.green(), c.blue()) > 120]      # the off-white / gold glyph
         assert len(opaque) > 0.5 * len(px)
         assert len(bright) > 0.05 * len(opaque)
 

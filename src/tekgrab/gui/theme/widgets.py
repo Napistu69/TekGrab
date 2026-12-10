@@ -36,10 +36,12 @@ class ShrinkLabel(QLabel):
 
     def minimumSizeHint(self) -> QSize:
         base = super().minimumSizeHint()
-        if not self.wordWrap():
+        clip_ok = bool(self.property("chip") or self.property("clip_ok"))
+        if not self.wordWrap() and not clip_ok:
             return base
+        # wrapped text wraps; a one-line chip or small note is allowed to be clipped rather than push the page wider
         fm = QFontMetrics(self.font())
-        return QSize(min(base.width(), fm.horizontalAdvance("mmmmmmmm")), base.height())
+        return QSize(min(base.width(), fm.horizontalAdvance("mmmm" if clip_ok else "mmmmmmmm")), base.height())
 
 
 def label(text: str = "", role: str | None = None, wrap: bool = False, chip: str | None = None) -> QLabel:
@@ -333,12 +335,13 @@ class GlassPanel(QFrame):
 class ThumbWidget(QWidget):
     """A rounded picture tile: a real image if set_pixmap() was given one, else a soft gradient stand-in."""
 
-    def __init__(self, hue: int = 150, w: int = 124, h: int = 70, duration: str = "", audio: bool = False, parent=None):
+    def __init__(self, hue: int = 150, w: int = 124, h: int = 70, duration: str = "", audio: bool = False, parent=None,
+                 cap: float = 2.5):
         super().__init__(parent)
         self.hue, self.duration, self.audio = hue, duration, audio
         self._w, self._h = w, h
         self.pixmap = None
-        kk = min(mgr().base_px / 14, 2.5)          # capped: a huge thumbnail would crowd out the text
+        kk = min(mgr().base_px / 14, cap)          # capped: a huge thumbnail would crowd out the text
         self.setFixedSize(round(w * kk), round(h * kk))
 
     def set_pixmap(self, pm) -> None:

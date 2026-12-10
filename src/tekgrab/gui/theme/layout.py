@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QScrollArea, QVBoxLayout, QWidget)
 
 from .widgets import label, mgr
 
@@ -47,7 +47,8 @@ def centered(inner: QWidget, max_w: int = 1560) -> QVBoxLayout:
 
 
 def page_margins() -> tuple[int, int, int, int]:
-    return (pad(34), pad(22), pad(34), pad(26))
+    side = min(pad(34), round(34 * 1.6))          # sides stop growing early: at huge text they would eat the window
+    return (side, pad(22), side, pad(26))
 
 
 def scroll_page(owner: QWidget, spacing: int = 14) -> QVBoxLayout:
@@ -63,17 +64,86 @@ def scroll_page(owner: QWidget, spacing: int = 14) -> QVBoxLayout:
     return root
 
 
-def header(title: str, sub: str, right: QWidget | None = None) -> QHBoxLayout:
-    row = QHBoxLayout()
-    col = QVBoxLayout()
-    col.setSpacing(2)
-    col.addWidget(label(title, "h1"))
-    col.addWidget(label(sub, "dim", wrap=True))
-    row.addLayout(col, 1)
-    if right is not None:
-        row.addWidget(right, 0, Qt.AlignBottom)
-    row.setContentsMargins(0, 0, 0, px(10))
-    return row
+class HeaderRow(QWidget):
+    """Page heading with an optional control on the right. When the page is too narrow for both side by side
+    (large text / UI scale), the control drops under the heading instead of forcing the page wider."""
+
+    def __init__(self, title: str, sub: str, right: QWidget | None = None, parent=None):
+        super().__init__(parent)
+        self.right = right
+        self._box = QBoxLayout(QBoxLayout.LeftToRight, self)
+        self._box.setContentsMargins(0, 0, 0, px(10))
+        self._box.setSpacing(px(14))
+        col = QVBoxLayout()
+        col.setSpacing(2)
+        self._title = label(title, "h1")
+        self._sub = label(sub, "dim", wrap=True)
+        col.addWidget(self._title)
+        col.addWidget(self._sub)
+        self._box.addLayout(col, 1)
+        if right is not None:
+            self._box.addWidget(right, 0, Qt.AlignBottom)
+        self._stacked = False
+
+    def _text_min(self) -> int:
+        return max(self._title.minimumSizeHint().width(), self._sub.minimumSizeHint().width())
+
+    def _need_side_by_side(self) -> int:
+        if self.right is None:
+            return 0
+        fm = self._title.fontMetrics()
+        return min(fm.horizontalAdvance(self._title.text()), px(260)) + self._text_min() // 2 \
+            + self.right.sizeHint().width() + self._box.spacing()
+
+    def minimumSizeHint(self):
+        from PySide6.QtCore import QSize
+        base = super().minimumSizeHint()
+        w = max(self._text_min(), self.right.minimumSizeHint().width() if self.right is not None else 0)
+        return QSize(min(base.width(), w), base.height())
+
+    def resizeEvent(self, e):
+        if self.right is not None:
+            stacked = self.width() < self._need_side_by_side()
+            if stacked != self._stacked:
+                self._stacked = stacked
+                self._box.setDirection(QBoxLayout.TopToBottom if stacked else QBoxLayout.LeftToRight)
+                self._box.setAlignment(self.right, Qt.AlignLeft if stacked else Qt.AlignBottom)
+                self.updateGeometry()
+        super().resizeEvent(e)
+
+
+class SideBySide(QWidget):
+    """A fixed-size piece (thumbnail, logo) beside a flexible one (text). When the row is too narrow for both,
+    the fixed piece goes on top and the text below, so neither forces the page wider."""
+
+    def __init__(self, side: QWidget, main: QWidget, min_main: int = 220, spacing: int = 16, parent=None):
+        super().__init__(parent)
+        self.side, self.main, self.min_main = side, main, px(min_main)
+        self._box = QBoxLayout(QBoxLayout.LeftToRight, self)
+        self._box.setContentsMargins(0, 0, 0, 0)
+        self._box.setSpacing(px(spacing))
+        self._box.addWidget(side, 0, Qt.AlignTop)
+        self._box.addWidget(main, 1)
+        self._stacked = False
+
+    def minimumSizeHint(self):
+        from PySide6.QtCore import QSize
+        base = super().minimumSizeHint()
+        return QSize(max(self.side.sizeHint().width(), self.side.minimumWidth(), self.main.minimumSizeHint().width()),
+                     base.height())
+
+    def resizeEvent(self, e):
+        side_w = max(self.side.sizeHint().width(), self.side.minimumWidth())
+        stacked = self.width() < side_w + self._box.spacing() + self.min_main
+        if stacked != self._stacked:
+            self._stacked = stacked
+            self._box.setDirection(QBoxLayout.TopToBottom if stacked else QBoxLayout.LeftToRight)
+            self.updateGeometry()
+        super().resizeEvent(e)
+
+
+def header(title: str, sub: str, right: QWidget | None = None) -> HeaderRow:
+    return HeaderRow(title, sub, right)
 
 
 def hline() -> QFrame:

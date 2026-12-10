@@ -14,7 +14,7 @@ from ..formats import AUDIO_BITRATES, AUDIO_FORMATS, QUALITY_LADDER, VIDEO_CONTA
 from ..jobqueue import ACTIVE, FAILED, PAUSED, UNSUPPORTED
 from .cards import EngineCard, JobCard, LiveMonitor, UrlBar, set_chip
 from .theme.flowlayout import FlowLayout
-from .theme.layout import FlowColumns, header, hline, pad, px, scroll_page
+from .theme.layout import FlowColumns, SideBySide, header, hline, k as scale_k, pad, px, scroll_page
 from .theme.brand import AppLogo, SplitTitle
 from .theme.widgets import (AppMark, ElidedLabel, GlassCombo, GlassPanel, SegmentedControl, ThumbWidget, ToggleSwitch,
                             button, ibutton, icon_only, label)
@@ -77,7 +77,7 @@ class DownloadPage(QWidget):
         super().__init__(parent)
         self.win = win
         root = scroll_page(self, 18)
-        root.addLayout(header("Download", f"Paste a link. {APP_NAME} picks the best way to save it."))
+        root.addWidget(header("Download", f"Paste a link. {APP_NAME} picks the best way to save it."))
         cols = FlowColumns(2, spacing=20, min_col_width=420)
         left, right = cols.columns
         left.setSpacing(px(18))
@@ -95,11 +95,10 @@ class DownloadPage(QWidget):
         cv = QVBoxLayout(card)
         cv.setContentsMargins(pad(20), pad(18), pad(20), pad(18))
         cv.setSpacing(px(12))
-        prev = QHBoxLayout()
-        prev.setSpacing(px(16))
         self.thumb = ThumbWidget(hue_for(""), 168, 94)
-        prev.addWidget(self.thumb, 0, Qt.AlignTop)
-        info = QVBoxLayout()
+        info_holder = QWidget()
+        info = QVBoxLayout(info_holder)
+        info.setContentsMargins(0, 0, 0, 0)
         info.setSpacing(px(4))
         self.title = label("", "h2", wrap=True)
         self.meta = label("", "dim", wrap=True)
@@ -111,8 +110,7 @@ class DownloadPage(QWidget):
         info.addWidget(self.status_chip, 0, Qt.AlignLeft)
         info.addWidget(self.plan)
         info.addStretch(1)
-        prev.addLayout(info, 1)
-        cv.addLayout(prev)
+        cv.addWidget(SideBySide(self.thumb, info_holder, min_main=220))
         self.entries = QListWidget()
         self.entries.setMaximumHeight(px(200))
         self.entries.itemChanged.connect(self._entry_toggled)
@@ -341,7 +339,7 @@ class QueuePage(QWidget):
         seg = SegmentedControl([("all", "All"), ("active", "Active"), ("paused", "Paused"), ("failed", "Failed")],
                                win.queue_filter)
         seg.changed.connect(self._filter)
-        root.addLayout(header("Queue", "Everything downloading, waiting, paused or finished in this session.", seg))
+        root.addWidget(header("Queue", "Everything downloading, waiting, paused or finished in this session.", seg))
         row = FlowLayout(spacing=px(8))
         for text, fn in (("Pause all", win.pause_all), ("Resume all", win.resume_all), ("Clear finished", win.clear_finished)):
             b = button(text, "flat")
@@ -378,7 +376,7 @@ class HistoryPage(QWidget):
         root = scroll_page(self, 12)
         clear = button("Clear history", "flat")
         clear.clicked.connect(win.ask_clear_history)
-        root.addLayout(header("History", "Finished downloads, kept on this computer only.", clear))
+        root.addWidget(header("History", "Finished downloads, kept on this computer only.", clear))
         self.box = QVBoxLayout()
         self.box.setSpacing(px(10))
         root.addLayout(self.box)
@@ -398,8 +396,8 @@ class HistoryPage(QWidget):
             c = GlassPanel("card", 14)
             h = QHBoxLayout(c)
             h.setContentsMargins(pad(15), pad(11), pad(15), pad(11))
-            h.setSpacing(pad(15))
-            h.addWidget(ThumbWidget(hue_for(e.title), 96, 54, "", e.mode == "audio"))
+            h.setSpacing(round(15 * min(scale_k(), 1.6)))
+            h.addWidget(ThumbWidget(hue_for(e.title), 96, 54, "", e.mode == "audio", cap=1.6))
             col = QVBoxLayout()
             col.setSpacing(2)
             t = ElidedLabel(e.title)
@@ -414,6 +412,7 @@ class HistoryPage(QWidget):
             right = QVBoxLayout()              # date above the status chip: narrower than side by side
             right.setSpacing(pad(4))
             when = label(_when(e), "faint")
+            when.setProperty("clip_ok", True)
             when.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
             right.addWidget(when)
             right.addWidget(label("Done" if exists else "File moved", chip="accent" if exists else "dim"), 0, Qt.AlignRight)
@@ -456,11 +455,10 @@ class AboutPage(QWidget):
         v = QVBoxLayout(card)
         v.setContentsMargins(pad(36), pad(32), pad(36), pad(30))
         v.setSpacing(px(8))
-        top = QHBoxLayout()
-        top.setSpacing(px(20))
         logo = AppLogo(paths.app_icon_path(), 68)
-        top.addWidget(logo if logo.has_image() else AppMark(68, "download"), 0, Qt.AlignTop)
-        col = QVBoxLayout()
+        col_holder = QWidget()
+        col = QVBoxLayout(col_holder)
+        col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(3)
         row = FlowLayout(spacing=10)
         title = SplitTitle.from_name(APP_NAME, "Tek")
@@ -469,8 +467,8 @@ class AboutPage(QWidget):
         row.addWidget(label(f"v{APP_VERSION}", chip="accent"))
         col.addLayout(row)
         col.addWidget(label("Open-source video & audio downloader for Windows. MIT licence, no tracking, no account.", "dim", wrap=True))
-        top.addLayout(col, 1)
-        v.addLayout(top)
+        v.addWidget(SideBySide(logo if logo.has_image() else AppMark(68, "download"), col_holder,
+                               min_main=300, spacing=20))
         v.addSpacing(px(14))
         v.addWidget(label("BUILT ON", "eyebrow"))
         try:

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QPainter
-from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QProgressBar, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLineEdit, QProgressBar, QVBoxLayout, QWidget
 
 from .. import humanize
 from ..jobqueue import CANCELLED, DONE, FAILED, PAUSED, QUEUED, RUNNING, UNSUPPORTED, Job
@@ -241,38 +241,90 @@ class EngineCard(GlassPanel):
         self.update_btn.setEnabled(not self.win.ytdlp_busy)
 
 
+def mode_rows(mode: int) -> int:
+    """Extra rows under the field for each link-bar layout mode."""
+    return (0, 1, 2)[mode]
+
+
 class UrlBar(GlassPanel):
-    """Big rounded link bar with the gradient underline."""
+    """Big rounded link bar with the gradient underline.
+
+    One row (field, Paste, Fetch) when there is room. When the page is narrow (large text / UI scale) the field
+    takes the full width and Paste and Fetch drop onto a second row under it."""
     fetch = Signal()
 
     def __init__(self, parent=None):
         super().__init__("field", 999, parent)
         self.underline = True
         self._k = min(mgr().base_px / 14, 2.5)
-        lay = QHBoxLayout(self)
-        lay.setContentsMargins(pad(22), pad(9), pad(12), pad(9))
-        lay.setSpacing(pad(10))
         self.edit = QLineEdit()
         self.edit.setProperty("bare", True)
         self.edit.setMinimumWidth(px(40))
         self.edit.setPlaceholderText("Paste a video, playlist or channel link")
-        lay.addSpacing(pad(26))
-        lay.addWidget(self.edit, 1)
         self.paste = button("Paste", "flat")
-        lay.addWidget(self.paste)
         self.go = ibutton("Fetch", "search", "primary")
-        lay.addWidget(self.go)
-        self.setFixedHeight(pad(62))
+        self.edit.setTextMargins(pad(26), 0, 0, 0)          # room for the link icon
+        self._grid = QGridLayout(self)
+        self._grid.setContentsMargins(pad(22), pad(9), pad(12), pad(9))
+        self._grid.setHorizontalSpacing(pad(10))
+        self._grid.setVerticalSpacing(pad(6))
+        self._mode: int | None = None
+        self._arrange(0)
         self.go.clicked.connect(self.fetch.emit)
         self.edit.returnPressed.connect(self.fetch.emit)
 
+    def _row_h(self) -> int:
+        return max(pad(62), self.edit.sizeHint().height() + 2 * pad(9))     # big text: the field sets the height
+
+    def _arrange(self, mode: int) -> None:
+        """0: field, Paste, Fetch in one row. 1: field on top, Paste and Fetch under it.
+        2: all three on their own rows (very narrow)."""
+        if mode == self._mode:
+            return
+        self._mode = mode
+        for w in (self.edit, self.paste, self.go):
+            self._grid.removeWidget(w)
+        if mode == 0:
+            self._grid.addWidget(self.edit, 0, 0)
+            self._grid.addWidget(self.paste, 0, 1)
+            self._grid.addWidget(self.go, 0, 2)
+        elif mode == 1:
+            self._grid.addWidget(self.edit, 0, 0, 1, 3)
+            self._grid.addWidget(self.paste, 1, 1)
+            self._grid.addWidget(self.go, 1, 2)
+        else:
+            self._grid.addWidget(self.edit, 0, 0, 1, 3)
+            self._grid.addWidget(self.paste, 1, 0, 1, 3)
+            self._grid.addWidget(self.go, 2, 0, 1, 3)
+        self._grid.setColumnStretch(0, 1)
+        btn_h = max(self.paste.sizeHint().height(), self.go.sizeHint().height())
+        self.setFixedHeight(self._row_h() + mode_rows(mode) * (btn_h + self._grid.verticalSpacing()))
+        self.updateGeometry()
+
+    def _mode_for(self, width: int) -> int:
+        m = self._grid.contentsMargins()
+        side = m.left() + m.right()
+        gap = self._grid.horizontalSpacing()
+        if width >= side + px(220) + self.paste.sizeHint().width() + self.go.sizeHint().width() + 2 * gap:
+            return 0
+        if width >= side + self.paste.minimumSizeHint().width() + self.go.minimumSizeHint().width() + gap:
+            return 1
+        return 2
+
+    def minimumSizeHint(self):
+        from PySide6.QtCore import QSize
+        m = self._grid.contentsMargins()
+        w = m.left() + m.right() + max(px(40), self.paste.minimumSizeHint().width(), self.go.minimumSizeHint().width())
+        return QSize(w, self.height())
+
     def resizeEvent(self, e):
-        self.radius = max(8, (self.height() - 6) // 2)
+        self._arrange(self._mode_for(self.width()))
+        self.radius = max(8, (self._row_h() - 6) // 2)
         super().resizeEvent(e)
 
     def paintEvent(self, e):
         super().paintEvent(e)
         p = QPainter(self)
         sz = mgr().base_px * 1.35
-        draw_icon(p, "link", QRectF(self._k * 24, (self.height() - sz) / 2, sz, sz), css_color(mgr().theme.text_dim), 1.7)
+        draw_icon(p, "link", QRectF(self._k * 24, (min(self.height(), self._row_h()) - sz) / 2, sz, sz), css_color(mgr().theme.text_dim), 1.7)
         p.end()
