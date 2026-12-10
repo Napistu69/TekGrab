@@ -48,6 +48,7 @@ class Settings:
     js_runtime: str = "auto"          # auto | deno | node | bun | quickjs | none
     js_runtime_path: str = ""
     smart_mode: bool = False
+    responsibility_notice_seen: bool = False   # first-run notice shown once
     last: SmartPreset = field(default_factory=SmartPreset)
 
     # ---- persistence -------------------------------------------------

@@ -5,7 +5,7 @@ import sys
 from PySide6.QtWidgets import QApplication
 
 from ..branding import APP_NAME, APP_VERSION, ORG_NAME
-from .main_window import MainWindow
+from .main_window import MainWindow, show_responsibility_notice
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -16,4 +16,5 @@ def main(argv: list[str] | None = None) -> int:
     app.setStyle("Fusion")
     win = MainWindow()
     win.show()
+    show_responsibility_notice(win, win.settings)
     return app.exec()

@@ -10,7 +10,8 @@ ROOT = Path(SPECPATH).parent
 sys.path.insert(0, str(ROOT / "src"))
 from tekgrab.branding import APP_NAME  # noqa: E402
 
-datas = [(str(ROOT / "LICENSE"), "."), (str(ROOT / "THIRD_PARTY_NOTICES.md"), ".")]
+datas = [(str(ROOT / "LICENSE"), "."), (str(ROOT / "THIRD_PARTY_NOTICES.md"), "."),
+         (str(ROOT / "licenses"), "licenses")]  # third-party license texts
 for extra in ("ffmpeg", "deno"):
     d = ROOT / "vendor" / extra
     if d.is_dir():
@@ -23,7 +24,9 @@ COMMON = dict(
     pathex=[str(ROOT / "src")],
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.Qt3DCore",
+    # mutagen (GPL-2.0-or-later) is an optional yt-dlp extra used only for embedding thumbnails,
+    # which TekGrab does not do. It is left out so the MIT build ships no GPL library.
+    excludes=["tkinter", "mutagen", "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.Qt3DCore",
               "PySide6.QtQuick3D", "PySide6.QtMultimedia", "PySide6.QtPdf"],
 )
 ICON = str(ROOT / "packaging" / "icon.ico") if (ROOT / "packaging" / "icon.ico").is_file() else None

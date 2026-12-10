@@ -5,6 +5,39 @@ Open-source (MIT) video & audio downloader for Windows, built on **yt-dlp** and 
 
 ![TekGrab main window](docs/screenshot.png)
 
+## Getting started (plain-language guide)
+
+**What it does.** TekGrab saves videos and audio from a link to your computer. Paste a link to a
+video, playlist or channel, choose video or audio-only and the quality, and it downloads it. It's
+free and open source (MIT licence).
+
+**Install on Windows**
+1. Download the Windows zip (`TekGrab-<version>-win64.zip`) from the TekGrab page on GitHub:
+   https://github.com/Napistu69/TekGrab (under *Releases*, once the first release is published).
+2. Right-click the zip and choose **Extract All…**. Pick a folder you'll remember, for example
+   inside your Downloads folder.
+3. Open that folder and double-click **TekGrab.exe**. Nothing else needs installing: the video
+   tools it uses are already inside the folder. Keep the folder together, because TekGrab needs the
+   files next to it.
+
+*If Windows shows a blue "Windows protected your PC" message:* this happens with new programs that
+aren't code-signed yet. If you downloaded the zip from the official GitHub page, click
+**More info**, then **Run anyway**.
+
+**Use it**
+1. Copy a video link from your browser.
+2. Click **Paste** in TekGrab, then **Fetch**. TekGrab shows the title and what it will do.
+3. Choose **Video** or **Audio only**, the container (MP4, MKV, WebM, or MP3 and others for audio)
+   and the quality.
+4. Click **Add to queue**. You can pause, resume, cancel or retry items in the queue.
+5. Click **Open folder** to find your files. They go to `Downloads\TekGrab` unless you change the
+   folder in *File → Settings*.
+
+**Your responsibility.** You're responsible for what you download. Only save media you have the
+right to save, and respect each site's terms. DRM-protected content isn't supported.
+
+The technical details follow below.
+
 ## Features (v1)
 * Paste a link: single video, playlist or channel (pick items with checkboxes).
 * Quality picker 144p → 8K; **video**: MP4, MKV, WebM; **audio only**: MP3, M4A (AAC), AAC (raw), Opus, OGG, FLAC, WAV with a bitrate picker.

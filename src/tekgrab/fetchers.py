@@ -15,8 +15,17 @@ from typing import Callable
 
 from .branding import APP_NAME, APP_VERSION
 
-BTBN = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest"
-FFMPEG_BRANCH = "n9.1"  # stable release branch; "latest" tag is rebuilt daily by BtbN
+# Pinned to one dated BtbN release so the bundled ffmpeg, its checksum and its source stay findable.
+# (BtbN's "latest" tag is rebuilt daily and its files are replaced.)
+BTBN_RELEASE = "autobuild-2026-12-07-13-42"
+BTBN = f"https://github.com/BtbN/FFmpeg-Builds/releases/download/{BTBN_RELEASE}"
+BTBN_RELEASE_PAGE = f"https://github.com/BtbN/FFmpeg-Builds/releases/tag/{BTBN_RELEASE}"
+FFMPEG_BRANCH = "n9.1"        # stable release branch
+FFMPEG_BUILD = "n9.1-12-g79619c55e3"  # exact FFmpeg revision in that dated release
+FFMPEG_SHA256 = {
+    "lgpl": "0a815b30835695c08bdcc280ae288378d636f3d42f1421521ce74df3ce9e0a4c",
+    "gpl": "e4ef450ba028007f3d688ebe7af327ba60d2e9904519a33654e811f3e00fc27a",
+}
 DENO_URL = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip"
 
 
@@ -32,7 +41,8 @@ def ffmpeg_asset(variant: str = "lgpl", platform: str = "win64", branch: str = F
     ver = branch.lstrip("n")
     ext = "zip" if platform.startswith("win") else "tar.xz"
     kind = f"{variant}-shared" if shared else variant
-    return f"ffmpeg-{branch}-latest-{platform}-{kind}-{ver}.{ext}"
+    build = FFMPEG_BUILD if branch == FFMPEG_BRANCH else f"{branch}-latest"
+    return f"ffmpeg-{build}-{platform}-{kind}-{ver}.{ext}"
 
 
 def _get(url: str, progress: Callable[[float], None] | None = None) -> bytes:
@@ -68,6 +78,8 @@ def fetch_ffmpeg(dest: Path, variant: str = "lgpl", expected_sha256: str | None 
     (or a pinned hash). Also keeps the LICENSE text for redistribution."""
     name = ffmpeg_asset(variant)
     if expected_sha256 is None:
+        expected_sha256 = FFMPEG_SHA256.get(variant)
+    if expected_sha256 is None:
         sums = parse_checksums(_get(f"{BTBN}/checksums.sha256").decode())
         if name not in sums:
             raise FetchError(f"{name} not listed in BtbN checksums; the branch may have changed.")
@@ -87,7 +99,10 @@ def fetch_ffmpeg(dest: Path, variant: str = "lgpl", expected_sha256: str | None 
                 (tmp / "LICENSE.txt").write_bytes(zf.read(member))
     (tmp / "SOURCE.txt").write_text(
         f"Build: {name}\nSHA-256: {expected_sha256}\nFrom: {BTBN}/{name}\n"
-        "Source code: https://github.com/BtbN/FFmpeg-Builds and https://ffmpeg.org/download.html\n",
+        f"BtbN release (dated, kept permanently): {BTBN_RELEASE_PAGE}\n"
+        f"Build scripts source: https://github.com/BtbN/FFmpeg-Builds/tree/{BTBN_RELEASE}\n"
+        f"FFmpeg source code: https://github.com/FFmpeg/FFmpeg/commit/{FFMPEG_BUILD.split('-g')[-1]} "
+        "and https://ffmpeg.org/download.html\n",
         encoding="utf-8")
     if not (tmp / "bin" / "ffmpeg.exe").is_file():
         raise FetchError("ffmpeg.exe missing from archive")

@@ -40,12 +40,15 @@ jobs:
         run: |
           dist\TekGrab\tekgrab-cli.exe --version
           if (!(Test-Path dist\TekGrab\_internal\ffmpeg\bin\ffmpeg.exe)) { throw "ffmpeg not bundled" }
+          if (Get-ChildItem -Recurse dist\TekGrab -Directory -Filter "mutagen*") { throw "mutagen (GPL) must not be bundled" }
+          if (!(Test-Path dist\TekGrab\_internal\licenses\LGPL-3.0.txt)) { throw "license texts not bundled" }
 
       - name: Zip
         shell: pwsh
         run: |
           $v = python -c "import sys; sys.path.insert(0,'src'); from tekgrab.branding import APP_NAME, APP_VERSION; print(f'{APP_NAME}-{APP_VERSION}-win64')"
           Copy-Item README.md, LICENSE, THIRD_PARTY_NOTICES.md dist\TekGrab\
+          Copy-Item -Recurse licenses dist\TekGrab\licenses
           Compress-Archive -Path dist\TekGrab\* -DestinationPath "dist\$v.zip"
           (Get-FileHash "dist\$v.zip" -Algorithm SHA256).Hash + "  $v.zip" | Out-File "dist\$v.zip.sha256" -Encoding ascii
           echo "ZIP_NAME=$v" >> $env:GITHUB_ENV

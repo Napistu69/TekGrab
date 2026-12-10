@@ -22,7 +22,45 @@ from ..updater import update_ytdlp
 from .settings_dialog import SettingsDialog
 from .tasks import QueueBridge, run_task
 
+GITHUB_URL = "https://github.com/Napistu69/TekGrab"
+OVERSEER_URL = "https://overseer.ae"
+
 COLS = ["Title", "Output", "Status", "Progress", "Speed", "ETA"]
+
+
+def about_html() -> str:
+    return (f"<b>{APP_NAME} {APP_VERSION}</b><br>Open-source video &amp; audio downloader. MIT licence.<br><br>"
+            f"Powered by yt-dlp {ytdlp_loader.version()} (Unlicense) and ffmpeg (LGPL, run as a separate program), "
+            "UI by Qt for Python / PySide6 (LGPL).<br><br>"
+            f'<a href="{GITHUB_URL}">GitHub: {GITHUB_URL}</a><br>'
+            f'<a href="{OVERSEER_URL}">overseer.ae</a><br><br>'
+            "Third-party licences: see THIRD_PARTY_NOTICES.md and the <i>licenses</i> folder next to the program."
+            "<br><br>Download only content you have the right to save. DRM-protected media is not supported.")
+
+
+def responsibility_notice_text() -> str:
+    return (f"Welcome to {APP_NAME}.\n\n"
+            "You're responsible for what you download. Only save media you have the right to save, "
+            "and respect each site's terms and copyright.\n\n"
+            "DRM-protected content isn't supported.")
+
+
+def show_responsibility_notice(parent, settings: Settings) -> bool:
+    """Show the first-run notice once, then remember it in settings. Returns True if it was shown."""
+    if settings.responsibility_notice_seen:
+        return False
+    QMessageBox.information(parent, f"About using {APP_NAME}", responsibility_notice_text())
+    settings.responsibility_notice_seen = True
+    settings.save()
+    return True
+
+
+def _enable_links(box: QMessageBox) -> None:
+    for label in box.findChildren(QLabel):
+        label.setOpenExternalLinks(True)
+        label.setTextInteractionFlags(Qt.TextBrowserInteraction)
+
+
 AUDIO_LABELS = {"mp3": "MP3", "m4a": "M4A (AAC)", "aac": "AAC (raw .aac)", "opus": "Opus", "ogg": "OGG (Vorbis/Opus)",
                 "flac": "FLAC (lossless container)", "wav": "WAV (PCM)"}
 
@@ -457,11 +495,13 @@ class MainWindow(QMainWindow):
         run_task(update_ytdlp, ytdlp_loader.version(), on_done=done, on_failed=failed)
 
     def on_about(self):
-        QMessageBox.about(self, f"About {APP_NAME}", (
-            f"<b>{APP_NAME} {APP_VERSION}</b><br>Open-source video &amp; audio downloader (MIT).<br><br>"
-            f"Powered by yt-dlp {ytdlp_loader.version()} (Unlicense) and ffmpeg (LGPL, run as a separate program), "
-            "UI by Qt for Python / PySide6 (LGPL).<br>See THIRD_PARTY_NOTICES for details.<br><br>"
-            "Download only content you have the right to save. DRM-protected media is not supported."))
+        box = QMessageBox(self)
+        box.setWindowTitle(f"About {APP_NAME}")
+        box.setIcon(QMessageBox.Information)
+        box.setTextFormat(Qt.RichText)
+        box.setText(about_html())
+        _enable_links(box)
+        box.exec()
 
     def closeEvent(self, event):
         running = [j for j in self.queue.jobs() if j.state == RUNNING]

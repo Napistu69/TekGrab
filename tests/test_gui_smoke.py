@@ -113,3 +113,54 @@ def test_settings_dialog_roundtrip(app):
     out = dlg.apply()
     assert (out.proxy, out.cookies_browser, out.concurrency, out.compat_h264) == ("http://127.0.0.1:3128", "firefox", 4, True)
     dlg.close()
+
+
+def test_about_has_links_and_licence_pointer(app):
+    from PySide6.QtWidgets import QLabel, QMessageBox
+    from tekgrab.gui import main_window as mw
+
+    html = mw.about_html()
+    assert "<b>TekGrab 0.1.0</b>" in html
+    assert "MIT licence" in html
+    assert 'href="https://github.com/Napistu69/TekGrab"' in html
+    assert 'href="https://overseer.ae"' in html
+    assert "Third-party licences" in html and "licenses" in html
+
+    seen = {}
+
+    def fake_exec(self):
+        labels = self.findChildren(QLabel)
+        seen["open"] = any(lb.openExternalLinks() for lb in labels)
+        seen["text"] = " ".join(lb.text() for lb in labels)
+        return 0
+
+    orig = QMessageBox.exec
+    QMessageBox.exec = fake_exec
+    try:
+        win = mw.MainWindow(Settings())
+        win.on_about()
+        win.close()
+    finally:
+        QMessageBox.exec = orig
+    assert seen["open"] is True
+    assert "https://github.com/Napistu69/TekGrab" in seen["text"] and "https://overseer.ae" in seen["text"]
+
+
+def test_first_run_notice_shown_once_and_remembered(app, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    from tekgrab.gui import main_window as mw
+
+    shown = []
+    monkeypatch.setattr(QMessageBox, "information", staticmethod(lambda *a, **k: shown.append(a[2]) or 0))
+
+    s = Settings()
+    assert s.responsibility_notice_seen is False
+    assert mw.show_responsibility_notice(None, s) is True
+    assert len(shown) == 1
+    assert "responsible for what you download" in shown[0]
+    assert "DRM-protected content isn't supported" in shown[0]
+
+    again = Settings.load()  # same isolated config dir
+    assert again.responsibility_notice_seen is True
+    assert mw.show_responsibility_notice(None, again) is False
+    assert len(shown) == 1

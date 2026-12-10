@@ -41,9 +41,9 @@ def test_update_is_noop_when_current(monkeypatch):
 
 
 def test_ffmpeg_asset_names():
-    assert fetchers.ffmpeg_asset("lgpl") == "ffmpeg-n9.1-latest-win64-lgpl-shared-9.1.zip"
-    assert fetchers.ffmpeg_asset("gpl") == "ffmpeg-n9.1-latest-win64-gpl-shared-9.1.zip"
-    assert fetchers.ffmpeg_asset("lgpl", shared=False) == "ffmpeg-n9.1-latest-win64-lgpl-9.1.zip"
+    assert fetchers.ffmpeg_asset("lgpl") == "ffmpeg-n9.1-12-g79619c55e3-win64-lgpl-shared-9.1.zip"
+    assert fetchers.ffmpeg_asset("gpl") == "ffmpeg-n9.1-12-g79619c55e3-win64-gpl-shared-9.1.zip"
+    assert fetchers.ffmpeg_asset("lgpl", shared=False) == "ffmpeg-n9.1-12-g79619c55e3-win64-lgpl-9.1.zip"
     with pytest.raises(ValueError):
         fetchers.ffmpeg_asset("nonfree")
 
@@ -68,7 +68,7 @@ def test_fetch_ffmpeg_extracts_bin_and_license(tmp_path, monkeypatch):
     def fake_get(url, progress=None):
         return f"{sha}  {name}\n".encode() if url.endswith("checksums.sha256") else blob
     monkeypatch.setattr(fetchers, "_get", fake_get)
-    dest = fetchers.fetch_ffmpeg(tmp_path / "ff", "lgpl")
+    dest = fetchers.fetch_ffmpeg(tmp_path / "ff", "lgpl", expected_sha256=sha)
     assert sorted(p.name for p in (dest / "bin").iterdir()) == ["avcodec-62.dll", "ffmpeg.exe", "ffprobe.exe"]
     assert (dest / "LICENSE.txt").read_text() == "LGPL" and sha in (dest / "SOURCE.txt").read_text()
 
