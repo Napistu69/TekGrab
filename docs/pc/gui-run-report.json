@@ -1,0 +1,39 @@
+{
+  "screen": "2560x1440 logical, dpr 1.5",
+  "window": "2560x1400 logical",
+  "shots": {
+    "pc-01-empty.png": "3840x2100 (screen)",
+    "pc-02-fetched.png": "3840x2100 (screen)",
+    "pc-03-after-download.png": "3840x2100 (screen)",
+    "pc-04-history.png": "3840x2100 (screen)",
+    "pc-05-settings-appearance-custom-colour.png": "3840x2100 (screen)",
+    "pc-06-settings-general.png": "3840x2100 (screen)"
+  },
+  "probe": {
+    "title": "Caminandes 3: Llamigos",
+    "error": "",
+    "heights": [
+      1080,
+      720,
+      480,
+      360,
+      240,
+      180,
+      144,
+      90,
+      45,
+      27
+    ],
+    "plan": "Plan: Source: h264 1080p + aac \u2192 Remux into MP4 (no re-encode)",
+    "thumbnail_loaded": false
+  },
+  "gui_download": {
+    "state": "Done",
+    "message": "C:\\Users\\Nefs\\TekTribeTools\\TekGrab\\test-downloads\\gui\\Caminandes 3\uff1a Llamigos [SkVqJ1SGeL0].mp4",
+    "output": "C:\\Users\\Nefs\\TekTribeTools\\TekGrab\\test-downloads\\gui\\Caminandes 3\uff1a Llamigos [SkVqJ1SGeL0].mp4",
+    "size": 40067139
+  },
+  "ytdlp_check": "yt-dlp is up to date (2026.12.06).",
+  "tekgrab_check": "You're on the latest version (no releases published yet).",
+  "custom_accent_saved": "#E5573B"
+}
