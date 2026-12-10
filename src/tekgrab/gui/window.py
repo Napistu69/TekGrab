@@ -48,6 +48,15 @@ def default_open_path(p: Path) -> None:
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(p)))
 
 
+def friendly_unlisted_plan(spec) -> str:
+    """Plan text for links where the site gives no list of formats (plain file links, some embeds)."""
+    if spec.mode == "audio":
+        return (f"Plan: the site doesn't list sizes, so TekGrab will take the best audio available "
+                f"and convert it to {spec.audio_format.upper()} if needed.")
+    return (f"Plan: the site doesn't list sizes, so TekGrab will take the best available "
+            f"and convert to {spec.container.upper()} if needed.")
+
+
 class TekGrabWindow(GlassShell):
     def __init__(self, settings: Settings | None = None, downloader=None, history: History | None = None,
                  presets: PresetStore | None = None, startup_checks: bool = True):
@@ -171,7 +180,10 @@ class TekGrabWindow(GlassShell):
     def plan_text(self) -> str:
         r = self.probe
         if r and r.kind == "video" and r.info:
-            return "Plan: " + engine.plan_summary(r.info, self.current_spec(), self.settings)
+            plan = engine.plan_summary(r.info, self.current_spec(), self.settings)
+            if not r.info.get("formats") or "No format list" in plan:
+                return friendly_unlisted_plan(self.current_spec())
+            return "Plan: " + plan
         if r and r.kind == "playlist":
             return "Plan: each item is matched to your choice; copied as-is when possible, converted otherwise."
         return ""

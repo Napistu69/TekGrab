@@ -239,3 +239,15 @@ def test_glass_kit_has_no_app_imports():
         src = f.read_text(encoding="utf-8")
         assert "tekgrab" not in src.lower().replace("tektribe", ""), f.name
         assert "from ..." not in src and "from .. " not in src, f.name
+
+
+def test_plan_line_is_friendly_when_site_lists_no_formats(app, kit, tmp_path):
+    win = make(tmp_path)
+    info = {"title": "clip", "formats": []}
+    win._probe_done(engine.ProbeResult("video", "clip", "http://x/clip.mp4", info=info), smart=False)
+    text = win.download_page.plan.text()
+    assert "doesn't list sizes" in text and "convert to MP4 if needed" in text
+    assert "?" not in text and "yt-dlp" not in text
+    win.download_page.mode.set_current("audio", emit=True)
+    assert "best audio available" in win.download_page.plan.text() and "MP3" in win.download_page.plan.text()
+    win.close()

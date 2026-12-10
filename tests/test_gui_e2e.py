@@ -88,7 +88,7 @@ def test_real_local_download_through_the_ui(app, win, server):
     assert pump(app, 30, lambda: win.probe is not None or win.probe_error)
     assert not win.probe_error, win.probe_error
     assert page.title.text() == "clip" and "not listed" in page.meta.text()
-    assert page.plan.text().startswith("Plan:")
+    assert page.plan.text().startswith("Plan:") and "doesn't list sizes" in page.plan.text()
     page.container.set_current("mp4", emit=True)
     page.add_btn.click()                                                  # Add to queue
     assert pump(app, 90, lambda: win.queue.jobs() and win.queue.jobs()[0].state in (DONE, "Failed"))
