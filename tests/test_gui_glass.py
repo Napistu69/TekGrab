@@ -99,9 +99,9 @@ def test_css_color_reads_rgba_and_hex():
 
 @pytest.mark.parametrize("key", list(THEMES))
 def test_window_builds_and_paints_for_each_theme(app, fresh_manager, key):
-    from tekgrab.gui.glass.window import GlassWindow
+    from tekgrab.gui.window import TekGrabWindow as GlassWindow
     fresh_manager.appearance.theme = key
-    win = GlassWindow()
+    win = GlassWindow(startup_checks=False)
     win.resize(1200, 760)
     win.show()
     pump(app)
@@ -119,8 +119,8 @@ def test_window_builds_and_paints_for_each_theme(app, fresh_manager, key):
 
 
 def test_settings_panel_has_appearance_and_theme_switch_takes_effect(app, fresh_manager, tmp_path):
-    from tekgrab.gui.glass.window import GlassWindow
-    win = GlassWindow()
+    from tekgrab.gui.window import TekGrabWindow as GlassWindow
+    win = GlassWindow(startup_checks=False)
     win.show()
     pump(app)
     win.open_settings("appearance")
@@ -137,8 +137,8 @@ def test_settings_panel_has_appearance_and_theme_switch_takes_effect(app, fresh_
 
 
 def test_native_frame_fallback(app, fresh_manager):
-    from tekgrab.gui.glass.window import GlassWindow
-    win = GlassWindow()
+    from tekgrab.gui.window import TekGrabWindow as GlassWindow
+    win = GlassWindow(startup_checks=False)
     win.show()
     pump(app)
     assert win.windowFlags() & Qt.FramelessWindowHint
@@ -162,8 +162,8 @@ def test_font_size_and_scale_match_the_other_tools():
 
 
 def test_titlebar_maximise_button_toggles(app):
-    from tekgrab.gui.glass.window import GlassWindow
-    win = GlassWindow()
+    from tekgrab.gui.window import TekGrabWindow as GlassWindow
+    win = GlassWindow(startup_checks=False)
     win.resize(1000, 700)
     win.show()
     pump(app)
@@ -261,8 +261,8 @@ def test_any_custom_palette_ends_up_readable(ov):
 
 
 def test_settings_panel_colour_controls_apply_save_and_reset(app, fresh_manager):
-    from tekgrab.gui.glass.window import GlassWindow
-    win = GlassWindow()
+    from tekgrab.gui.window import TekGrabWindow as GlassWindow
+    win = GlassWindow(startup_checks=False)
     win.show()
     pump(app)
     win.open_settings("appearance")
@@ -287,8 +287,8 @@ def test_settings_panel_colour_controls_apply_save_and_reset(app, fresh_manager)
 
 
 def test_default_window_is_tektribe_and_paints_warm(app, fresh_manager):
-    from tekgrab.gui.glass.window import GlassWindow
-    win = GlassWindow()
+    from tekgrab.gui.window import TekGrabWindow as GlassWindow
+    win = GlassWindow(startup_checks=False)
     win.resize(1200, 760)
     win.show()
     pump(app)
