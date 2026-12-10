@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QSizePolicy, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
 
 from .. import humanize, paths, ytdlp_loader
 from ..branding import APP_NAME, APP_VERSION, URL_GITHUB, URL_OVERSEER
@@ -14,7 +14,7 @@ from ..formats import AUDIO_BITRATES, AUDIO_FORMATS, QUALITY_LADDER, VIDEO_CONTA
 from ..jobqueue import ACTIVE, FAILED, PAUSED, UNSUPPORTED
 from .cards import EngineCard, JobCard, LiveMonitor, UrlBar, set_chip
 from .theme.flowlayout import FlowLayout
-from .theme.layout import FlowColumns, header, hline, px, scroll_page
+from .theme.layout import FlowColumns, header, hline, pad, px, scroll_page
 from .theme.brand import AppLogo, SplitTitle
 from .theme.widgets import (AppMark, ElidedLabel, GlassCombo, GlassPanel, SegmentedControl, ThumbWidget, ToggleSwitch,
                             button, ibutton, icon_only, label)
@@ -30,7 +30,7 @@ def _combo(items, current, width=150) -> GlassCombo:
         c.addItem(text, data)
     i = c.findData(current)
     c.setCurrentIndex(i if i >= 0 else 0)
-    c.setMinimumWidth(px(width))
+    c.setMinimumWidth(min(px(width), pad(width)))
     return c
 
 
@@ -93,7 +93,7 @@ class DownloadPage(QWidget):
 
         card = GlassPanel("panel", 16)
         cv = QVBoxLayout(card)
-        cv.setContentsMargins(px(20), px(18), px(20), px(18))
+        cv.setContentsMargins(pad(20), pad(18), pad(20), pad(18))
         cv.setSpacing(px(12))
         prev = QHBoxLayout()
         prev.setSpacing(px(16))
@@ -117,14 +117,13 @@ class DownloadPage(QWidget):
         self.entries.setMaximumHeight(px(200))
         self.entries.itemChanged.connect(self._entry_toggled)
         cv.addWidget(self.entries)
-        sel = QHBoxLayout()
+        sel = FlowLayout(spacing=px(8))
         self.sel_all = button("Select all", "flat")
         self.sel_none = button("Select none", "flat")
         self.sel_all.clicked.connect(lambda: self._check_all(True))
         self.sel_none.clicked.connect(lambda: self._check_all(False))
         sel.addWidget(self.sel_all)
         sel.addWidget(self.sel_none)
-        sel.addStretch(1)
         self.sel_row = QWidget()
         self.sel_row.setLayout(sel)
         sel.setContentsMargins(0, 0, 0, 0)
@@ -192,19 +191,19 @@ class DownloadPage(QWidget):
         self.engine = EngineCard(win)
         saving = GlassPanel("panel", 16)
         sv = QVBoxLayout(saving)
-        sv.setContentsMargins(px(18), px(16), px(18), px(16))
+        sv.setContentsMargins(pad(18), pad(16), pad(18), pad(16))
         sv.setSpacing(px(8))
         sv.addWidget(label("Saving to", "title"))
-        self.out_dir = label("", "mono", wrap=True)
+        self.out_dir = ElidedLabel("", mode=Qt.ElideMiddle)
+        self.out_dir.setProperty("role", "mono")
         sv.addWidget(self.out_dir)
-        brow = QHBoxLayout()
+        brow = FlowLayout(spacing=px(8))
         of = ibutton("Open folder", "folder")
         of.clicked.connect(win.open_output_folder)
         ch = button("Change…", "flat")
         ch.clicked.connect(win.choose_output_folder)
         brow.addWidget(of)
         brow.addWidget(ch)
-        brow.addStretch(1)
         sv.addLayout(brow)
         for w in (self.monitor, self.engine, saving):
             right.addWidget(w)          # fills its column; the column stacks under the left one when narrow
@@ -343,12 +342,11 @@ class QueuePage(QWidget):
                                win.queue_filter)
         seg.changed.connect(self._filter)
         root.addLayout(header("Queue", "Everything downloading, waiting, paused or finished in this session.", seg))
-        row = QHBoxLayout()
+        row = FlowLayout(spacing=px(8))
         for text, fn in (("Pause all", win.pause_all), ("Resume all", win.resume_all), ("Clear finished", win.clear_finished)):
             b = button(text, "flat")
             b.clicked.connect(fn)
             row.addWidget(b)
-        row.addStretch(1)
         root.addLayout(row)
         self.jobs = JobList(win, QUEUE_FILTERS[win.queue_filter], "Nothing here.")
         root.addWidget(self.jobs)
@@ -399,20 +397,27 @@ class HistoryPage(QWidget):
         for e in self.win.history.entries:
             c = GlassPanel("card", 14)
             h = QHBoxLayout(c)
-            h.setContentsMargins(px(15), px(11), px(15), px(11))
-            h.setSpacing(px(15))
+            h.setContentsMargins(pad(15), pad(11), pad(15), pad(11))
+            h.setSpacing(pad(15))
             h.addWidget(ThumbWidget(hue_for(e.title), 96, 54, "", e.mode == "audio"))
             col = QVBoxLayout()
             col.setSpacing(2)
             t = ElidedLabel(e.title)
             t.setProperty("role", "title")
             col.addWidget(t)
-            col.addWidget(label("  ·  ".join(x for x in (e.label, humanize.size(e.size) if e.size else "", Path(e.path).name) if x),
-                                "caption"))
+            sub = ElidedLabel("  ·  ".join(x for x in (e.label, humanize.size(e.size) if e.size else "", Path(e.path).name) if x),
+                              mode=Qt.ElideMiddle)
+            sub.setProperty("role", "caption")
+            col.addWidget(sub)
             h.addLayout(col, 1)
-            h.addWidget(label(_when(e), "faint"))
             exists = Path(e.path).exists()
-            h.addWidget(label("Done" if exists else "File moved", chip="accent" if exists else "dim"))
+            right = QVBoxLayout()              # date above the status chip: narrower than side by side
+            right.setSpacing(pad(4))
+            when = label(_when(e), "faint")
+            when.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            right.addWidget(when)
+            right.addWidget(label("Done" if exists else "File moved", chip="accent" if exists else "dim"), 0, Qt.AlignRight)
+            h.addLayout(right)
             of = icon_only("folder", "Open folder" if exists else "The file was moved or deleted")
             of.setEnabled(exists)
             of.clicked.connect(lambda _=False, p=e.path: self.win.open_path(Path(p).parent))
@@ -425,7 +430,7 @@ class HistoryPage(QWidget):
 
 def about_html() -> str:
     return (f'{APP_NAME} {APP_VERSION} · MIT licence · no tracking, no account.<br>'
-            f'<a href="{URL_GITHUB}">GitHub: {URL_GITHUB}</a> · <a href="{URL_OVERSEER}">overseer.ae</a><br>'
+            f'<a href="{URL_GITHUB}">GitHub</a> · <a href="{URL_OVERSEER}">overseer.ae</a><br>'
             "Third-party licences: see THIRD_PARTY_NOTICES.md and the <i>licenses</i> folder next to the program.")
 
 
@@ -442,13 +447,14 @@ class AboutPage(QWidget):
         wrap = QHBoxLayout()
         wrap.addStretch(1)
         card = GlassPanel("panel", 20)
-        card.setFixedWidth(px(780))
-        wrap.addWidget(card)
+        card.setMaximumWidth(px(780))          # a limit, not a fixed width: the card shrinks with the window
+        card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        wrap.addWidget(card, 100)
         wrap.addStretch(1)
         root.addLayout(wrap)
         root.addStretch(1)
         v = QVBoxLayout(card)
-        v.setContentsMargins(px(36), px(32), px(36), px(30))
+        v.setContentsMargins(pad(36), pad(32), pad(36), pad(30))
         v.setSpacing(px(8))
         top = QHBoxLayout()
         top.setSpacing(px(20))
@@ -456,13 +462,11 @@ class AboutPage(QWidget):
         top.addWidget(logo if logo.has_image() else AppMark(68, "download"), 0, Qt.AlignTop)
         col = QVBoxLayout()
         col.setSpacing(3)
-        row = QHBoxLayout()
-        row.setSpacing(10)
+        row = FlowLayout(spacing=10)
         title = SplitTitle.from_name(APP_NAME, "Tek")
         title.setProperty("role", "h1")
         row.addWidget(title)
-        row.addWidget(label(f"v{APP_VERSION}", chip="accent"), 0, Qt.AlignVCenter)
-        row.addStretch(1)
+        row.addWidget(label(f"v{APP_VERSION}", chip="accent"))
         col.addLayout(row)
         col.addWidget(label("Open-source video & audio downloader for Windows. MIT licence, no tracking, no account.", "dim", wrap=True))
         top.addLayout(col, 1)
@@ -474,18 +478,16 @@ class AboutPage(QWidget):
         except Exception:  # noqa: BLE001
             ytv = "?"
         for name, lic, why in self.BUILT_ON:
-            r = QHBoxLayout()
+            r = FlowLayout(spacing=px(14))          # wraps onto a second line when narrow
             r.setContentsMargins(0, px(7), 0, px(7))
             r.addWidget(label(f"{name} {ytv}" if name == "yt-dlp" else name, "title"))
-            r.addStretch(1)
             r.addWidget(label(why, "caption"))
-            r.addSpacing(px(14))
             r.addWidget(label(lic, chip="accent"))
             holder = QWidget()
             holder.setLayout(r)
             v.addWidget(holder)
         v.addSpacing(px(6))
-        self.links = label(about_html(), "dim", wrap=True)
+        self.links = label(about_html().replace("_", "_\u200b"), "dim", wrap=True)   # allow a line break after "_"
         self.links.setTextFormat(Qt.RichText)
         self.links.setOpenExternalLinks(True)
         self.links.setTextInteractionFlags(Qt.TextBrowserInteraction)
@@ -493,8 +495,7 @@ class AboutPage(QWidget):
         v.addWidget(label("Download only what you have the right to save. DRM-protected media is not supported.",
                           "faint", wrap=True))
         v.addSpacing(px(12))
-        row = QHBoxLayout()
-        row.setSpacing(10)
+        row = FlowLayout(spacing=10)
         gh = ibutton("GitHub", "link", "primary")
         ov = ibutton("overseer.ae", "link")
         up = ibutton(f"Check for {APP_NAME} updates", "retry")
@@ -503,7 +504,6 @@ class AboutPage(QWidget):
         up.clicked.connect(lambda: win.check_app_update(manual=True))
         for b in (gh, ov, up):
             row.addWidget(b)
-        row.addStretch(1)
         v.addLayout(row)
         self.update_status = label(win.app_update_status, "faint", wrap=True)
         v.addWidget(self.update_status)

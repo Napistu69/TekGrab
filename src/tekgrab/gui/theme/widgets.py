@@ -28,20 +28,48 @@ def prop(w: QWidget, **kw) -> QWidget:
     return w
 
 
+class ShrinkLabel(QLabel):
+    """A label that may be narrower than its text.
+
+    Qt's own wrapped label asks for a roughly 2:1 box, which at big text sizes is wider than the window.
+    This one asks for only a few characters of width and grows taller as it wraps instead."""
+
+    def minimumSizeHint(self) -> QSize:
+        base = super().minimumSizeHint()
+        if not self.wordWrap():
+            return base
+        fm = QFontMetrics(self.font())
+        return QSize(min(base.width(), fm.horizontalAdvance("mmmmmmmm")), base.height())
+
+
 def label(text: str = "", role: str | None = None, wrap: bool = False, chip: str | None = None) -> QLabel:
-    lb = QLabel(text)
+    lb = ShrinkLabel(text)
     if role:
         lb.setProperty("role", role)
     if chip:
         lb.setProperty("chip", chip)
         lb.setAlignment(Qt.AlignCenter)
         lb.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
-    lb.setWordWrap(wrap)
+    # Body text wraps by default so one long line can never push a page wider than its window.
+    # Chips, headings and eyebrow captions stay on one line.
+    lb.setWordWrap(wrap or (role in ("title", "caption", "dim", "faint", "mono") and not chip))
     return lb
 
 
+class ShrinkButton(QPushButton):
+    """Text button that can be narrower than its label (the end is cut) so it never forces a page wider.
+    Layouts that wrap (FlowLayout) still give it its full width whenever there is room."""
+
+    def minimumSizeHint(self) -> QSize:
+        base = super().sizeHint()
+        fm = QFontMetrics(self.font())
+        room = base.width() - fm.horizontalAdvance(self.text())          # padding around the text
+        return QSize(min(base.width(), room + fm.horizontalAdvance("Wide…")), base.height())
+
+
 def button(text: str = "", variant: str | None = None) -> QPushButton:
-    b = QPushButton(text)
+    b = ShrinkButton(text)
+    b.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
     if variant:
         b.setProperty("variant", variant)
     b.setCursor(Qt.PointingHandCursor)
@@ -89,6 +117,7 @@ class IconTextButton(QPushButton):
         super().__init__("", parent)
         self._icon, self._label = icon_name, text
         self.setFocusPolicy(Qt.TabFocus)
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)   # Preferred (not Minimum) so it may shrink
 
     def setLabel(self, text: str):
         self._label = text
@@ -103,10 +132,14 @@ class IconTextButton(QPushButton):
     def sizeHint(self) -> QSize:
         _, isz, tw = self._metrics()
         k = mgr().base_px / 14
-        return QSize(round(32 * k) + isz + 8 + tw, round(34 * k))
+        return QSize(round(32 * min(k, 3.0)) + isz + 8 + tw, round(34 * k))
 
     def minimumSizeHint(self) -> QSize:
-        return self.sizeHint()
+        """Can shrink (the label is elided with '…', full text in the tooltip) instead of forcing the page wider."""
+        f, isz, tw = self._metrics()
+        k = mgr().base_px / 14
+        short = min(tw, QFontMetrics(f).horizontalAdvance("Wide…"))
+        return QSize(round(32 * min(k, 3.0)) + isz + 8 + short, round(34 * k))
 
     def paintEvent(self, ev):
         super().paintEvent(ev)
@@ -114,11 +147,17 @@ class IconTextButton(QPushButton):
         col = _button_colour(self)
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
+        k = mgr().base_px / 14
+        room = max(0, self.width() - round(32 * min(k, 3.0)) - isz - 8)
+        text = self._label if tw <= room else QFontMetrics(f).elidedText(self._label, Qt.ElideRight, room)
+        tw = QFontMetrics(f).horizontalAdvance(text)
+        if text != self._label and not self.toolTip():
+            self.setToolTip(self._label)
         x = (self.width() - (isz + 8 + tw)) / 2
         draw_icon(p, self._icon, QRectF(x, (self.height() - isz) / 2, isz, isz), col, 1.8)
         p.setFont(f)
         p.setPen(col)
-        p.drawText(QRectF(x + isz + 8, 0, tw + 6, self.height()), Qt.AlignVCenter | Qt.AlignLeft, self._label)
+        p.drawText(QRectF(x + isz + 8, 0, tw + 6, self.height()), Qt.AlignVCenter | Qt.AlignLeft, text)
         p.end()
 
 
@@ -139,10 +178,14 @@ def icon_only(icon: str, tip: str = "") -> IconButton:
 
 
 class ElidedLabel(QLabel):
-    def __init__(self, text="", parent=None):
+    """One-line label for titles, paths and file names: cuts the text with '…' when short of room and shows
+    all of it as a tooltip, so a long name can never make its page wider."""
+
+    def __init__(self, text="", parent=None, mode=Qt.ElideRight):
         super().__init__(text, parent)
         self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self._full = text
+        self._mode = mode
 
     def setText(self, text):
         self._full = text
@@ -157,7 +200,7 @@ class ElidedLabel(QLabel):
         p.setFont(self.font())
         p.setPen(self.palette().color(self.foregroundRole()))
         fm = QFontMetrics(self.font())
-        p.drawText(self.rect(), int(self.alignment()) | Qt.AlignVCenter, fm.elidedText(self._full, Qt.ElideRight, self.width()))
+        p.drawText(self.rect(), int(self.alignment()) | Qt.AlignVCenter, fm.elidedText(self._full, self._mode, self.width()))
         p.end()
 
 
@@ -295,7 +338,8 @@ class ThumbWidget(QWidget):
         self.hue, self.duration, self.audio = hue, duration, audio
         self._w, self._h = w, h
         self.pixmap = None
-        self.setFixedSize(round(w * mgr().base_px / 14), round(h * mgr().base_px / 14))
+        kk = min(mgr().base_px / 14, 2.5)          # capped: a huge thumbnail would crowd out the text
+        self.setFixedSize(round(w * kk), round(h * kk))
 
     def set_pixmap(self, pm) -> None:
         self.pixmap = pm if pm is not None and not pm.isNull() else None
@@ -571,7 +615,13 @@ class ToggleSwitch(KbdFocus, QAbstractButton):
 
 
 class GlassCombo(QComboBox):
-    """Combo box with our own chevron."""
+    """Combo box with our own chevron. It may be narrower than its longest entry (text is cut), so it never forces a page wider."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.setMinimumContentsLength(6)
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
 
     def paintEvent(self, ev):
         super().paintEvent(ev)

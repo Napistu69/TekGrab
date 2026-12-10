@@ -1,19 +1,29 @@
 """Mouse-wheel routing for scrolling pages (settings panel and main pages).
 
-Qt sends a wheel event to the widget under the pointer. Most widgets ignore it and it bubbles up to the
-scroll area, but combo boxes, sliders, spin boxes and similar controls may act on it (changing their value)
-even when they are not focused. This filter makes one rule for the whole app:
+Qt sends a wheel event to the widget under the pointer. Combo boxes, sliders and spin boxes act on it
+(changing their value) and, by default (focus policy WheelFocus), even grab keyboard focus from it. This module
+makes one rule for the whole app:
 
-* over a scrolling area, the wheel scrolls that area;
-* a combo box / slider / spin box only takes the wheel when it has keyboard focus (the user clicked or tabbed into it).
+* a combo box / slider / spin box only takes the wheel when it already has keyboard focus (the user clicked or
+  tabbed into it); otherwise the wheel scrolls the scroll area under the pointer and the value never changes;
+* to make "has focus" mean "the user chose it", every such control is given Qt.StrongFocus (click or Tab only),
+  so the wheel itself can never focus it. This is applied to every widget as it is polished, so any tool using
+  the theme kit gets it without code of its own.
 """
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox,
-                               QTabBar, QWidget)
+                               QScrollBar, QTabBar, QWidget)
 
+# controls that change their value on the wheel
 VALUE_CONTROLS = (QComboBox, QAbstractSlider, QAbstractSpinBox, QTabBar)
+# of those, the ones that take keyboard focus (scroll bars and tab bars do not, and must stay that way)
+FOCUSABLE_VALUE_CONTROLS = (QComboBox, QAbstractSlider, QAbstractSpinBox)
+
+
+def _is_value_control(w: QWidget) -> bool:
+    return isinstance(w, VALUE_CONTROLS) and not isinstance(w, QScrollBar)
 
 
 def _scroll_area_for(widget: QWidget) -> QAbstractScrollArea | None:
@@ -32,17 +42,20 @@ class WheelRouter(QObject):
     _busy = False
 
     def eventFilter(self, obj, ev):
-        if ev.type() != QEvent.Wheel or not isinstance(obj, QWidget):
+        t = ev.type()
+        if t == QEvent.Polish and isinstance(obj, FOCUSABLE_VALUE_CONTROLS) and not isinstance(obj, QScrollBar):
+            if obj.focusPolicy() == Qt.WheelFocus:
+                obj.setFocusPolicy(Qt.StrongFocus)
             return False
-        if isinstance(obj, VALUE_CONTROLS) and QApplication.focusWidget() is obj and obj.hasFocus() \
-                and QApplication.mouseButtons() == Qt.NoButton and _clicked_into(obj):
-            return False                      # the user clicked into this input: let it change its own value
+        if t != QEvent.Wheel or not isinstance(obj, QWidget):
+            return False
+        locked = _is_value_control(obj) and not obj.hasFocus()
+        if _is_value_control(obj) and not locked:
+            return False                      # the user clicked/tabbed into this input: let it change its own value
         area = _scroll_area_for(obj)
-        if area is None:
-            return False
-        vbar, hbar = area.verticalScrollBar(), area.horizontalScrollBar()
-        if vbar.maximum() <= 0 and hbar.maximum() <= 0:
-            return False
+        vbar, hbar = (area.verticalScrollBar(), area.horizontalScrollBar()) if area is not None else (None, None)
+        if area is None or (vbar.maximum() <= 0 and hbar.maximum() <= 0):
+            return locked                     # nothing to scroll: an unfocused control must still not change
         if self._busy:
             return False
         # deliver to the viewport, which is what the scroll area listens to
@@ -54,34 +67,12 @@ class WheelRouter(QObject):
         return True
 
 
-_clicked: set[int] = set()
-
-
-def _clicked_into(obj) -> bool:
-    return id(obj) in _clicked
-
-
-class _FocusWatcher(QObject):
-    """Remember which value controls were focused by a mouse click (Qt also gives focus to them automatically)."""
-
-    def eventFilter(self, obj, ev):
-        if ev.type() == QEvent.MouseButtonPress and isinstance(obj, VALUE_CONTROLS):
-            _clicked.add(id(obj))
-        elif ev.type() == QEvent.FocusOut and isinstance(obj, VALUE_CONTROLS):
-            _clicked.discard(id(obj))
-        return False
-
-
 _router: WheelRouter | None = None
-_watcher: _FocusWatcher | None = None
 
 
 def install_wheel_router() -> WheelRouter:
     global _router
-    global _watcher
     if _router is None:
         _router = WheelRouter(QApplication.instance())
-        _watcher = _FocusWatcher(QApplication.instance())
         QApplication.instance().installEventFilter(_router)
-        QApplication.instance().installEventFilter(_watcher)
     return _router

@@ -16,6 +16,11 @@ def px(value: float) -> int:
     return round(value * k())
 
 
+def pad(value: float) -> int:
+    """Like px() but grows at most 2.5x: for margins and gaps, which must not eat the window at huge text sizes."""
+    return round(value * min(k(), 2.5))
+
+
 def scrolled(inner: QWidget) -> QScrollArea:
     sa = QScrollArea()
     sa.setWidgetResizable(True)
@@ -42,7 +47,7 @@ def centered(inner: QWidget, max_w: int = 1560) -> QVBoxLayout:
 
 
 def page_margins() -> tuple[int, int, int, int]:
-    return (px(34), px(22), px(34), px(26))
+    return (pad(34), pad(22), pad(34), pad(26))
 
 
 def scroll_page(owner: QWidget, spacing: int = 14) -> QVBoxLayout:
@@ -167,7 +172,8 @@ class WrapGrid(QWidget):
     def _cols_for(self, width: int) -> int:
         if not self.items:
             return self.max_cols
-        tile = max(w.sizeHint().width() for w in self.items)
+        # a fixed-size widget with no layout reports sizeHint -1, so also look at its minimum width
+        tile = max(max(w.sizeHint().width(), w.minimumWidth(), w.minimumSizeHint().width()) for w in self.items)
         gap = self.grid.spacing()
         n = (width + gap) // max(1, tile + gap)
         return int(max(1, min(self.max_cols, n)))

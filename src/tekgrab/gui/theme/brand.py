@@ -69,7 +69,7 @@ class AppLogo(QWidget):
     def __init__(self, icon_path, size: int = 18, parent: QWidget | None = None):
         super().__init__(parent)
         from PySide6.QtCore import QSize
-        k = manager().base_px / 14
+        k = min(manager().base_px / 14, 2.5)
         side = round(size * k)
         self.setFixedSize(side, side)
         icon = QIcon(str(icon_path)) if icon_path else QIcon()

@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QProgressBar, QVBoxLayout,
 from .. import humanize
 from ..jobqueue import CANCELLED, DONE, FAILED, PAUSED, QUEUED, RUNNING, UNSUPPORTED, Job
 from .theme.icons import draw_icon
-from .theme.layout import px
+from .theme.layout import pad, px
 from .theme.manager import css_color
 from .theme.widgets import ElidedLabel, GlassPanel, ThumbWidget, button, ibutton, icon_only, label, mgr, polish
 from .thumbs import hue_for
@@ -36,8 +36,8 @@ class JobCard(GlassPanel):
         super().__init__("card", 14, parent)
         self.win, self.job_id = win, job.id
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(px(15), px(13), px(15), px(13))
-        lay.setSpacing(px(15))
+        lay.setContentsMargins(pad(15), pad(13), pad(15), pad(13))
+        lay.setSpacing(pad(15))
         self.thumb = ThumbWidget(hue_for(job.title), 124, 70, "", job.spec.mode == "audio")
         pm = win.thumb_pixmap(job.url)
         if pm is not None:
@@ -175,7 +175,7 @@ class LiveMonitor(GlassPanel):
     def __init__(self, parent=None):
         super().__init__("panel", 16, parent)
         v = QVBoxLayout(self)
-        v.setContentsMargins(px(18), px(16), px(18), px(18))
+        v.setContentsMargins(pad(18), pad(16), pad(18), pad(18))
         v.setSpacing(px(12))
         head = QHBoxLayout()
         head.addWidget(label("Live monitor", "title"))
@@ -213,7 +213,7 @@ class EngineCard(GlassPanel):
         super().__init__("panel", 16, parent)
         self.win = win
         v = QVBoxLayout(self)
-        v.setContentsMargins(px(18), px(16), px(18), px(16))
+        v.setContentsMargins(pad(18), pad(16), pad(18), pad(16))
         v.setSpacing(px(9))
         v.addWidget(label("Engine", "title"))
         self.rows = {}
@@ -248,20 +248,21 @@ class UrlBar(GlassPanel):
     def __init__(self, parent=None):
         super().__init__("field", 999, parent)
         self.underline = True
-        self._k = mgr().base_px / 14
+        self._k = min(mgr().base_px / 14, 2.5)
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(px(22), px(9), px(12), px(9))
-        lay.setSpacing(px(10))
+        lay.setContentsMargins(pad(22), pad(9), pad(12), pad(9))
+        lay.setSpacing(pad(10))
         self.edit = QLineEdit()
         self.edit.setProperty("bare", True)
+        self.edit.setMinimumWidth(px(40))
         self.edit.setPlaceholderText("Paste a video, playlist or channel link")
-        lay.addSpacing(px(26))
+        lay.addSpacing(pad(26))
         lay.addWidget(self.edit, 1)
         self.paste = button("Paste", "flat")
         lay.addWidget(self.paste)
         self.go = ibutton("Fetch", "search", "primary")
         lay.addWidget(self.go)
-        self.setFixedHeight(px(62))
+        self.setFixedHeight(pad(62))
         self.go.clicked.connect(self.fetch.emit)
         self.edit.returnPressed.connect(self.fetch.emit)
 

@@ -1,0 +1,202 @@
+"""Pages must fit (or scroll) at big text and big scale, and the mouse wheel must work everywhere.
+
+Offscreen. Window sizes are logical pixels: 2560 is a 4K screen at 150%, 1920 is a full-HD screen at 100%.
+"""
+import time
+
+import pytest
+
+pytest.importorskip("PySide6")
+from PySide6.QtCore import QPoint, QPointF, Qt  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+from PySide6.QtWidgets import QApplication, QComboBox, QScrollArea  # noqa: E402
+
+from tekgrab.gui.theme import Appearance, ThemeManager, set_manager  # noqa: E402
+from tekgrab.gui.theme.palette import FONT_SIZE_MAX  # noqa: E402
+
+MAIN_PAGES = ("download", "queue", "history", "about")
+SETTINGS_PAGES = ("general", "downloads", "formats", "network", "appearance", "advanced")
+# (font size, UI scale %, window width): the realistic worst cases from the brief
+COMBOS = [(FONT_SIZE_MAX, 200, 2560), (10, 150, 1920), (20, 200, 2560)]
+
+
+@pytest.fixture(scope="module")
+def app():
+    a = QApplication.instance() or QApplication([])
+    a.setStyle("Fusion")
+    return a
+
+
+def pump(app, secs=0.2):
+    end = time.monotonic() + secs
+    while time.monotonic() < end:
+        app.processEvents()
+        time.sleep(0.005)
+
+
+def build(app, isolated_config, tmp_path, font, scale, width, height=1400):
+    from tekgrab.gui.theme.wheel import install_wheel_router
+    from tekgrab.gui.window import TekGrabWindow
+    from tekgrab.settings import Settings
+    set_manager(ThemeManager(Appearance(font_size=font, ui_scale=scale), isolated_config / "appearance.json"))
+    s = Settings()
+    s.output_dir = str(tmp_path / ("a_really_long_folder_name_" * 8) / "Downloads")
+    win = TekGrabWindow(s, startup_checks=False)
+    for i in range(3):       # long titles and file names, the worst case for a one-line label
+        win.history.add("An extremely long video title that goes on and on " * 3, "https://example.com/v",
+                        tmp_path / ("a_very_long_file_name_without_any_spaces_" * 5 + f"{i}.mp4"), "MP4 1080p")
+    win.pages["history"].refresh()
+    win.resize(width, height)
+    win.show()
+    install_wheel_router()
+    pump(app)
+    return win
+
+
+def h_overflow(sa: QScrollArea) -> int:
+    return sa.horizontalScrollBar().maximum()
+
+
+def settle(app, win, show):
+    show()
+    pump(app, 0.1)
+    app.processEvents()
+
+
+@pytest.mark.parametrize("font,scale,width", COMBOS)
+def test_no_main_page_clips_sideways(app, isolated_config, tmp_path, font, scale, width):
+    win = build(app, isolated_config, tmp_path, font, scale, width)
+    bad = {}
+    for key in MAIN_PAGES:
+        settle(app, win, lambda k=key: win.navigate(k))
+        sa = win.pages[key].findChildren(QScrollArea)[0]
+        if h_overflow(sa):
+            bad[key] = h_overflow(sa)
+    win.close()
+    assert not bad, f"pages wider than the window at font {font}, scale {scale}%, width {width}: {bad}"
+
+
+@pytest.mark.parametrize("font,scale,width", COMBOS)
+def test_no_settings_page_clips_sideways(app, isolated_config, tmp_path, font, scale, width):
+    win = build(app, isolated_config, tmp_path, font, scale, width)
+    bad = {}
+    for key in SETTINGS_PAGES:
+        settle(app, win, lambda k=key: win.open_settings(k))
+        sa = win.settings_panel.pages[key]
+        if h_overflow(sa):
+            bad[key] = h_overflow(sa)
+    win.close()
+    assert not bad, f"settings pages wider than the window at font {font}, scale {scale}%, width {width}: {bad}"
+
+
+def test_every_page_scrolls_both_ways_when_needed(app, isolated_config, tmp_path):
+    win = build(app, isolated_config, tmp_path, 10, 100, 1300)
+    areas = [win.pages[k].findChildren(QScrollArea)[0] for k in MAIN_PAGES]
+    win.open_settings("general")
+    areas += list(win.settings_panel.pages.values())
+    assert len(areas) == len(MAIN_PAGES) + len(SETTINGS_PAGES)
+    for sa in areas:
+        assert sa.horizontalScrollBarPolicy() == Qt.ScrollBarAsNeeded
+        assert sa.verticalScrollBarPolicy() == Qt.ScrollBarAsNeeded
+    win.close()
+
+
+def test_small_window_still_reaches_everything(app, isolated_config, tmp_path):
+    """Extreme combination: the sideways bar is allowed, but it must then actually reach the whole page."""
+    win = build(app, isolated_config, tmp_path, FONT_SIZE_MAX, 200, 900, 700)
+    settle(app, win, lambda: win.open_settings("appearance"))
+    sa = win.settings_panel.pages["appearance"]
+    inner = sa.widget().minimumSizeHint().width()
+    assert sa.horizontalScrollBar().maximum() + sa.viewport().width() >= inner - 2
+    win.close()
+
+
+def wheel(win, widget, dy=-120):
+    pos = QPointF(widget.mapTo(win, widget.rect().center()))
+    QTest.wheelEvent(win.windowHandle(), pos, QPoint(0, dy))
+    QApplication.processEvents()
+
+
+def settings_scroll_area(app, win, key="advanced"):
+    win.open_settings(key)
+    pump(app, 0.2)
+    return win.settings_panel.pages[key]
+
+
+def test_wheel_scrolls_the_settings_panel_anywhere(app, isolated_config, tmp_path):
+    win = build(app, isolated_config, tmp_path, FONT_SIZE_MAX, 200, 2560, 900)
+    sa = settings_scroll_area(app, win, "appearance")
+    bar = sa.verticalScrollBar()
+    assert bar.maximum() > 0, "need something to scroll for this test"
+    before = bar.value()
+    wheel(win, sa.viewport())
+    assert bar.value() > before
+    win.close()
+
+
+def test_wheel_over_unfocused_dropdown_scrolls_the_panel_and_keeps_its_value(app, isolated_config, tmp_path):
+    win = build(app, isolated_config, tmp_path, FONT_SIZE_MAX, 200, 2560, 900)
+    sa = settings_scroll_area(app, win, "advanced")
+    combo = sa.widget().findChildren(QComboBox)[0]
+    bar = sa.verticalScrollBar()
+    sa.ensureWidgetVisible(combo)
+    app.processEvents()
+    combo.clearFocus()
+    value, before = combo.currentIndex(), bar.value()
+    wheel(win, combo)
+    assert combo.currentIndex() == value
+    assert bar.value() != before
+    win.close()
+
+
+def test_wheel_over_focused_dropdown_changes_it_and_leaves_the_panel(app, isolated_config, tmp_path):
+    win = build(app, isolated_config, tmp_path, FONT_SIZE_MAX, 200, 2560, 900)
+    sa = settings_scroll_area(app, win, "advanced")
+    combo = sa.widget().findChildren(QComboBox)[0]
+    sa.ensureWidgetVisible(combo)
+    app.processEvents()
+    combo.setFocus(Qt.MouseFocusReason)
+    app.processEvents()
+    assert combo.hasFocus()
+    value, before = combo.currentIndex(), sa.verticalScrollBar().value()
+    wheel(win, combo, dy=-120 if value == 0 else 120)
+    assert combo.currentIndex() != value
+    assert sa.verticalScrollBar().value() == before
+    win.close()
+
+
+def test_wheel_scrolls_main_pages(app, isolated_config, tmp_path):
+    win = build(app, isolated_config, tmp_path, FONT_SIZE_MAX, 200, 2560, 600)
+    settle(app, win, lambda: win.navigate("about"))
+    sa = win.pages["about"].findChildren(QScrollArea)[0]
+    assert sa.verticalScrollBar().maximum() > 0
+    before = sa.verticalScrollBar().value()
+    wheel(win, sa.viewport())
+    assert sa.verticalScrollBar().value() > before
+    win.close()
+
+
+def test_value_controls_never_take_focus_from_the_wheel(app, isolated_config, tmp_path):
+    from PySide6.QtWidgets import QAbstractSlider, QAbstractSpinBox, QScrollBar
+    win = build(app, isolated_config, tmp_path, FONT_SIZE_MAX, 200, 2560, 900)
+    settle(app, win, lambda: win.open_settings("appearance"))
+    sa = win.settings_panel.pages["appearance"]
+    controls = [w for kind in (QComboBox, QAbstractSlider, QAbstractSpinBox) for w in sa.widget().findChildren(kind)
+                if not isinstance(w, QScrollBar)]
+    assert controls
+    for w in controls:
+        assert w.focusPolicy() == Qt.StrongFocus, type(w).__name__
+    win.close()
+
+
+@pytest.mark.parametrize("font,scale,width", COMBOS)
+def test_theme_tiles_never_overlap(app, isolated_config, tmp_path, font, scale, width):
+    win = build(app, isolated_config, tmp_path, font, scale, width)
+    settle(app, win, lambda: win.open_settings("appearance"))
+    tiles = win.settings_panel.tiles
+    rects = [t.geometry() for t in tiles]
+    for i, a in enumerate(rects):
+        for b in rects[i + 1:]:
+            assert not a.intersects(b), f"theme tiles overlap at font {font}, scale {scale}%: {a} vs {b}"
+        assert a.width() >= tiles[i].width() - 1
+    win.close()
