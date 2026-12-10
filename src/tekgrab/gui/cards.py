@@ -186,10 +186,10 @@ class LiveMonitor(GlassPanel):
         self.speed = MonitorRow("Download speed")
         self.slots = MonitorRow("Download slots in use")
         self.convert = MonitorRow("Converting (ffmpeg)")
-        self.space = MonitorRow("Free space on the save drive")
+        self.space = MonitorRow("Free space")
         for r in (self.speed, self.slots, self.convert, self.space):
             v.addWidget(r)
-        self.note = label("Speed bar is relative to the fastest speed seen this session.", "faint", wrap=True)
+        self.note = label("Speed bar: compared with the fastest speed this session. Free space: the drive you save to.", "faint", wrap=True)
         v.addWidget(self.note)
 
     def show_stats(self, s, peak: float) -> None:

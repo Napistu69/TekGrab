@@ -77,3 +77,16 @@ def test_fetch_ffmpeg_rejects_bad_checksum(tmp_path, monkeypatch):
     monkeypatch.setattr(fetchers, "_get", lambda url, progress=None: b"junk")
     with pytest.raises(fetchers.FetchError):
         fetchers.fetch_ffmpeg(tmp_path / "ff", "lgpl", expected_sha256="0" * 64)
+
+
+def test_deno_is_pinned_to_one_release_with_checksum(tmp_path, monkeypatch):
+    from tekgrab import fetchers
+    assert "/latest/" not in fetchers.DENO_URL and fetchers.DENO_VERSION in fetchers.DENO_URL
+    assert len(fetchers.DENO_SHA256) == 64
+    urls = []
+    monkeypatch.setattr(fetchers, "_get", lambda url, progress=None: urls.append(url) or b"not the real deno")
+    import pytest
+    with pytest.raises(fetchers.FetchError):
+        fetchers.fetch_deno(tmp_path / "deno")
+    assert urls == [fetchers.DENO_URL]                      # no checksum file fetched: the pin is in the code
+    assert not (tmp_path / "deno").exists()                  # nothing written on mismatch

@@ -3,7 +3,14 @@
 Open-source (MIT) video & audio downloader for Windows, built on **yt-dlp** and **ffmpeg** with a
 **PySide6** GUI. macOS/Linux run from source today; packaged builds are planned.
 
-![TekGrab main window](docs/screenshot.png)
+![TekGrab main window, first start](docs/screenshot.png)
+
+| A finished download | Settings | Appearance |
+|---|---|---|
+| ![Finished local download](docs/screenshot-download-done.png) | ![Settings](docs/screenshot-settings.png) | ![Appearance](docs/screenshot-appearance.png) |
+
+Screenshots are real renders of the app (no sample data), made with `scripts/render_shots.py`; the finished
+download is a real local test clip downloaded by the end-to-end test.
 
 ## Getting started (plain-language guide)
 
@@ -27,11 +34,21 @@ aren't code-signed yet. If you downloaded the zip from the official GitHub page,
 **Use it**
 1. Copy a video link from your browser.
 2. Click **Paste** in TekGrab, then **Fetch**. TekGrab shows the title and what it will do.
-3. Choose **Video** or **Audio only**, the container (MP4, MKV, WebM, or MP3 and others for audio)
-   and the quality.
-4. Click **Add to queue**. You can pause, resume, cancel or retry items in the queue.
+3. Choose **Video** or **Audio**, the format (MP4, MKV, WebM, or MP3 and others for audio)
+   and the quality. Or click a **Smart preset** in the sidebar. The *Plan* line says whether the file
+   is copied as it is (fast, no quality loss) or converted.
+4. Click **Add to queue**. Each download gets a card with progress, speed and time left, and
+   buttons to pause, resume, cancel or try again. Finished downloads are listed under **History**.
 5. Click **Open folder** to find your files. They go to `Downloads\TekGrab` unless you change the
-   folder in *File → Settings*.
+   folder in **Settings → General**.
+
+**Looks.** Settings → Appearance has 7 colour themes (TekTribe Ember is the default), your own text,
+accent, background and button colours, font and size, UI scale for 4K screens, and a choice between the
+slim glass title bar and the normal Windows one.
+
+**Privacy.** TekGrab only goes online for the links you give it. It never checks for updates on its own:
+yt-dlp and TekGrab update checks run only when you press the button (or switch on the TekGrab start-up
+check in Settings → General). No tracking, no account.
 
 **Your responsibility.** You're responsible for what you download. Only save media you have the
 right to save, and respect each site's terms. DRM-protected content isn't supported.
@@ -60,7 +77,12 @@ The technical details follow below.
 * Proxy (HTTP/HTTPS/SOCKS), cookies from your browser (for age-restricted/private lists you can access).
 * DRM-protected media is detected and reported as **not supported**.
 * Settings saved as JSON in `%APPDATA%\TekGrab\settings.json` (macOS: `~/Library/Application Support/TekGrab`, Linux: `~/.config/tekgrab`).
-* *Tools → Update yt-dlp*: fetches the newest yt-dlp wheel from PyPI, checks its SHA-256, uses it after restart.
+* **Check for yt-dlp update** (Download screen, Settings → Advanced): looks on PyPI; only if a newer one exists does a
+  note offer to install it (wheel SHA-256 checked, used after restart).
+* Optional TekGrab update check (Settings → General, off by default): one request to the GitHub releases API.
+* History of finished downloads (`history.json`) and your own Smart presets (`presets.json`), next to the settings.
+* Live monitor with measured values only: download speed, slots in use, converting jobs, free disk space.
+* Glass UI with 7 themes and custom colours; the look is a reusable kit for other TekTribe tools (`docs/GLASS_KIT.md`).
 * Bundled **LGPL** ffmpeg (run as a separate program). *Settings → Download GPL ffmpeg* fetches a GPL build (adds x264/x265) for your own machine.
 
 ## Run from source
@@ -75,22 +97,24 @@ Needs ffmpeg/ffprobe on PATH (or `python scripts/fetch_deps.py` on Windows) and,
 JavaScript runtime (Deno is bundled on Windows; otherwise deno/node/bun on PATH).
 
 ## Build the Windows zip
+One command on a Windows PC with Python 3.12 (same steps as CI: venv, pinned ffmpeg + Deno, tests,
+PyInstaller, smoke test, zip, SHA-256):
 ```powershell
-pip install -e ".[dev]"
-python scripts/fetch_deps.py            # LGPL ffmpeg (shared) + Deno into vendor/, SHA-256 checked
-python -m pytest
-pyinstaller packaging/tekgrab.spec --noconfirm
-# -> dist/TekGrab/TekGrab.exe (GUI) and dist/TekGrab/tekgrab-cli.exe
+powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
+# -> dist\TekGrab\TekGrab.exe, dist\TekGrab-<version>-win64.zip and .zip.sha256
 ```
+Both the LGPL ffmpeg (BtbN `autobuild-2026-12-07-13-42`) and Deno (`v2.9.9`) are pinned with SHA-256
+checksums in `src/tekgrab/fetchers.py`.
 The GitHub Actions workflow `.github/workflows/build-windows.yml` does the same on `windows-latest`
 and uploads `TekGrab-<version>-win64.zip` (+ `.sha256`) as a build artifact.
 
 ## Tests
 `python -m pytest` runs unit tests (format selection, remux/re-encode tables, ffmpeg command
 building, settings, queue state machine, updater/fetcher checks), local end-to-end downloads
-through yt-dlp + ffmpeg from a local HTTP server, and a headless GUI smoke test
-(`QT_QPA_PLATFORM=offscreen`). `TEKGRAB_TEST_FFMPEG=/path/to/ffmpeg` picks the ffmpeg to test
-with; `TEKGRAB_SCREENSHOT=docs/screenshot.png` re-renders the screenshot.
+through yt-dlp + ffmpeg from a local HTTP server, and headless GUI tests (`QT_QPA_PLATFORM=offscreen`),
+including a real local download and a real DRM refusal driven through the window's own buttons.
+`TEKGRAB_TEST_FFMPEG=/path/to/ffmpeg` picks the ffmpeg to test with. Screenshots:
+`QT_SCALE_FACTOR=1.5 python scripts/render_shots.py --out docs`.
 
 ## Renaming
 The product name lives in one constant: `src/tekgrab/branding.py` (`APP_NAME`).

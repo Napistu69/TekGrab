@@ -24,7 +24,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
-      - name: Fetch LGPL ffmpeg + Deno (checksum-verified)
+      - name: Fetch pinned LGPL ffmpeg + pinned Deno (checksum-verified)
         run: python scripts/fetch_deps.py
 
       - name: Tests (unit + local end-to-end with the bundled LGPL ffmpeg + offscreen GUI)
@@ -36,12 +36,15 @@ jobs:
       - name: PyInstaller one-folder build
         run: pyinstaller packaging/tekgrab.spec --noconfirm
 
-      - name: Smoke-test the frozen CLI
+      - name: Smoke-test the frozen CLI and GUI
         run: |
           dist\TekGrab\tekgrab-cli.exe --version
           if (!(Test-Path dist\TekGrab\_internal\ffmpeg\bin\ffmpeg.exe)) { throw "ffmpeg not bundled" }
           if (Get-ChildItem -Recurse dist\TekGrab -Directory -Filter "mutagen*") { throw "mutagen (GPL) must not be bundled" }
           if (!(Test-Path dist\TekGrab\_internal\licenses\LGPL-3.0.txt)) { throw "license texts not bundled" }
+          if (!(Test-Path dist\TekGrab\_internal\deno\deno.exe)) { throw "Deno not bundled" }
+          $p = Start-Process -FilePath dist\TekGrab\TekGrab.exe -ArgumentList "--smoke-gui" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "GUI smoke test failed (exit $($p.ExitCode))" }
 
       - name: Zip
         shell: pwsh

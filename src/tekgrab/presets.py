@@ -29,7 +29,7 @@ BUILTIN = [
     Preset("Video 1080p MP4", SmartPreset("video", "mp4", 1080, "mp3", 0, False, False), True),
     Preset("Music MP3 320", SmartPreset("audio", "mp4", 1080, "mp3", 320, False, False), True),
     Preset("Podcast Opus", SmartPreset("audio", "mp4", 1080, "opus", 96, False, False), True),
-    Preset("Archive MKV best", SmartPreset("video", "mkv", 0, "mp3", 0, True, True), True),
+    Preset("Archive MKV", SmartPreset("video", "mkv", 0, "mp3", 0, True, True), True),
 ]
 
 

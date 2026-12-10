@@ -7,3 +7,4 @@ vendor/
 .pytest_cache/
 *.egg-info/
 shots/
+.venv-build/

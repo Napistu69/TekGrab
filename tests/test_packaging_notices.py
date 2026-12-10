@@ -164,3 +164,20 @@ print("downloaded")
         httpd.shutdown()
     assert r.returncode == 0, r.stderr
     assert "downloaded" in r.stdout
+
+
+def test_pc_build_script_mirrors_ci():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    ps1 = (root / "packaging" / "build_windows.ps1").read_text(encoding="utf-8")
+    ci = (root / ".github" / "workflows" / "build-windows.yml").read_text(encoding="utf-8")
+    for needle in ("scripts\\fetch_deps.py", "packaging\\tekgrab.spec", "--smoke-gui", "mutagen", "LGPL-3.0.txt",
+                   "deno.exe", "Compress-Archive", "Get-FileHash"):
+        assert needle in ps1, needle
+    for needle in ("scripts/fetch_deps.py", "packaging/tekgrab.spec", "--smoke-gui", "deno.exe", "Get-FileHash"):
+        assert needle in ci, needle
+    assert '"3.12"' in ci and "py -3.12" in ps1                              # same Python as CI
+    launch = (root / "packaging" / "launch.py").read_text(encoding="utf-8")
+    assert "from tekgrab.__main__ import main" in launch                     # exe -> __main__ -> gui.app -> glass window
+    app = (root / "src" / "tekgrab" / "gui" / "app.py").read_text(encoding="utf-8")
+    assert "TekGrabWindow" in app and "main_window" not in app

@@ -26,7 +26,10 @@ FFMPEG_SHA256 = {
     "lgpl": "0a815b30835695c08bdcc280ae288378d636f3d42f1421521ce74df3ce9e0a4c",
     "gpl": "e4ef450ba028007f3d688ebe7af327ba60d2e9904519a33654e811f3e00fc27a",
 }
-DENO_URL = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip"
+# Deno pinned to one release with its checksum, like ffmpeg, so every build bundles the same file.
+DENO_VERSION = "v2.9.9"
+DENO_URL = f"https://github.com/denoland/deno/releases/download/{DENO_VERSION}/deno-x86_64-pc-windows-msvc.zip"
+DENO_SHA256 = "efdeb5d780faba02b4af2dddaaae6b360c188f97f0e43774df56e0240b7aeade"
 
 
 class FetchError(Exception):
@@ -111,18 +114,16 @@ def fetch_ffmpeg(dest: Path, variant: str = "lgpl", expected_sha256: str | None 
     return dest
 
 
-def fetch_deno(dest: Path, progress: Callable[[float], None] | None = None) -> Path:
-    """Deno (MIT) is the JavaScript runtime yt-dlp uses for YouTube's player challenges."""
-    sha_text = _get(DENO_URL + ".sha256sum").decode("utf-8", "replace")
-    expected = next((tok.lower() for tok in sha_text.replace(":", " ").split() if len(tok) == 64), None)
-    if not expected:
-        raise FetchError("Could not read Deno checksum")
+def fetch_deno(dest: Path, progress: Callable[[float], None] | None = None, expected_sha256: str = DENO_SHA256) -> Path:
+    """Deno (MIT) is the JavaScript runtime yt-dlp uses for YouTube's player challenges.
+    Pinned: the download must match DENO_SHA256 exactly or nothing is written."""
+    expected = expected_sha256.lower()
     blob = _get(DENO_URL, progress)
     verify(blob, expected)
     dest.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(io.BytesIO(blob)) as zf:
         (dest / "deno.exe").write_bytes(zf.read("deno.exe"))
-    (dest / "SOURCE.txt").write_text(f"Deno (MIT) from {DENO_URL}\nSHA-256: {expected}\n", encoding="utf-8")
+    (dest / "SOURCE.txt").write_text(f"Deno {DENO_VERSION} (MIT) from {DENO_URL}\nSHA-256: {expected}\n", encoding="utf-8")
     return dest
 
 

@@ -42,7 +42,34 @@ def cli(argv: list[str]) -> int:
     return 0
 
 
+def smoke_gui() -> int:
+    """Build the real window offscreen with throwaway settings, then quit. Exit 0 = the GUI starts.
+    Used by the build script and CI on the frozen exe; touches no network and no real settings."""
+    import os
+    import tempfile
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    os.environ["TEKGRAB_CONFIG_DIR"] = tempfile.mkdtemp(prefix="tekgrab-smoke-")
+    from PySide6.QtWidgets import QApplication
+    app = QApplication([])
+    from . import paths
+    from .gui.theme.manager import install
+    from .gui.window import TekGrabWindow
+    install(paths.config_dir())
+    win = TekGrabWindow(startup_checks=False)
+    win.show()
+    for key in ("download", "queue", "history", "about"):
+        win.navigate(key)
+    win.open_settings()
+    app.processEvents()
+    ok = win.download_page.title.text() == "No link yet"
+    win.close()
+    print("GUI OK" if ok else "GUI FAILED")
+    return 0 if ok else 1
+
+
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "--smoke-gui":
+        return smoke_gui()
     if len(sys.argv) > 1 and sys.argv[1] == "--cli":
         return cli(sys.argv[2:])
     if len(sys.argv) > 1 and sys.argv[1] == "--version":
