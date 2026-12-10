@@ -124,3 +124,11 @@ def test_drm_message_detection():
 
 def test_available_heights():
     assert fm.available_heights(yt_formats()) == [2160, 1080, 720, 360]
+
+
+def test_audio_skips_codecless_hls_playlist_that_would_403():
+    """Regression: a real YouTube run picked the codec-less HLS audio '233' and failed with HTTP 403."""
+    fmts = yt_formats() + [{"format_id": "233", "acodec": None, "vcodec": None, "protocol": "m3u8_native",
+                            "tbr": 9999, "format_note": "Default, low"}]
+    for target in ("mp3", "m4a", "opus"):
+        assert fm.select_audio(fmts, target).audio_id != "233"

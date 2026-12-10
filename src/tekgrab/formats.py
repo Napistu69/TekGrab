@@ -235,7 +235,11 @@ def select_audio(formats: list[dict], target: str) -> Selection:
 
     def akey(f):
         ac = normalize_acodec(f.get("acodec"))
-        return (1 if ac in copyable else 0, int(f.get("language_preference") or 0), 0 if _is_video(f) else 1,
+        # Real, directly downloadable files first. YouTube also lists codec-less HLS playlists
+        # (e.g. "233") that look like the biggest audio but answer 403 Forbidden.
+        known = 1 if f.get("acodec") not in (None, "") else 0
+        direct = 1 if str(f.get("protocol") or "https").startswith("http") and "m3u8" not in str(f.get("protocol") or "") else 0
+        return (known, direct, 1 if ac in copyable else 0, int(f.get("language_preference") or 0), 0 if _is_video(f) else 1,
                 float(f.get("abr") or f.get("tbr") or 0))
 
     a = max(auds, key=akey)
