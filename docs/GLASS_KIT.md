@@ -17,6 +17,7 @@ copy the folder into the other tool (for example `text_viewer/gui/theme/`) and k
 | `layout.py` | Scrolling centred page, page header, divider, `px()` for sizes that follow the font size. |
 | `settings_kit.py` | The settings overlay, setting rows, and the built-in **Appearance** page (themes, fonts, colours with picker and live preview). |
 | `shell.py` | `GlassShell`, the main window: slim title bar or normal Windows frame, sidebar, pages, settings overlay, toast, in-window message box, edge resizing. |
+| `brand.py` | `SplitTitle` (two-colour title, TekDex style) and `AppLogo` (shows the app's own icon image). |
 | `mica.py` | Optional Windows 11 Mica. Off by default, Windows 11 only; anything else keeps the painted glass. |
 
 ## Using it in a tool
@@ -62,3 +63,28 @@ Rules that keep it working:
 * **Colours:** use the theme tokens (`manager().theme.accent`, `.text`, ...), never fixed hex values, so custom
   colours and the doctrine checks apply.
 * **No app imports inside `theme/`.** A test (`test_glass_kit_has_no_app_imports`) enforces it in TekGrab.
+
+## Two-colour title and app logo (`brand.py`)
+
+TekDex draws its wordmark with a hard colour break: **Tek** in cyan `#00d4ff`, **Dex** in emerald `#00ff88`, one word,
+no extra gap (its brand export script). The glass kit copies that idea with theme colours instead of fixed ones:
+the first part uses the theme's **accent** colour and the second part its **button (action)** colour, so the title
+follows the chosen theme and any custom colours.
+
+```python
+from mytool.gui.theme.brand import SplitTitle, AppLogo
+
+title = SplitTitle.from_name("TekGrab")          # "Tek" accent + "Grab" action
+title = SplitTitle("Tek", "Dex", first_role="text", second_role="accent")   # pick other roles
+
+class MyWindow(GlassShell):
+    def __init__(self):
+        super().__init__("TekGrab", "0.1.0", defer_build=True,
+                         logo_path=my_icon_path,      # the app's .ico/.png, shown in the slim title bar
+                         split_prefix="Tek")          # title bar text in two colours after "Tek"
+```
+
+`GlassShell(..., logo_path=..., split_prefix=...)` passes both to the slim title bar and sets the window / taskbar icon.
+Without `logo_path` the drawn placeholder mark is used. On Windows, call
+`SetCurrentProcessExplicitAppUserModelID("TekTribe.<Tool>")` before creating the window so the taskbar uses the
+tool's own icon (TekGrab does this in `gui/app.py`).

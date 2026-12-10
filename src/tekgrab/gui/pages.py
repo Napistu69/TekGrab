@@ -8,12 +8,14 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
 
-from .. import humanize, ytdlp_loader
+from .. import humanize, paths, ytdlp_loader
 from ..branding import APP_NAME, APP_VERSION, URL_GITHUB, URL_OVERSEER
 from ..formats import AUDIO_BITRATES, AUDIO_FORMATS, QUALITY_LADDER, VIDEO_CONTAINERS, DrmError
 from ..jobqueue import ACTIVE, FAILED, PAUSED, UNSUPPORTED
 from .cards import EngineCard, JobCard, LiveMonitor, UrlBar, set_chip
-from .theme.layout import header, hline, px, scroll_page
+from .theme.flowlayout import FlowLayout
+from .theme.layout import FlowColumns, header, hline, px, scroll_page
+from .theme.brand import AppLogo, SplitTitle
 from .theme.widgets import (AppMark, ElidedLabel, GlassCombo, GlassPanel, SegmentedControl, ThumbWidget, ToggleSwitch,
                             button, ibutton, icon_only, label)
 from .thumbs import hue_for
@@ -76,15 +78,11 @@ class DownloadPage(QWidget):
         self.win = win
         root = scroll_page(self, 18)
         root.addLayout(header("Download", f"Paste a link. {APP_NAME} picks the best way to save it."))
-        cols = QHBoxLayout()
-        cols.setSpacing(px(20))
-        left = QVBoxLayout()
+        cols = FlowColumns(2, spacing=20, min_col_width=420)
+        left, right = cols.columns
         left.setSpacing(px(18))
-        right = QVBoxLayout()
         right.setSpacing(px(16))
-        cols.addLayout(left, 1)
-        cols.addLayout(right, 0)
-        root.addLayout(cols, 1)
+        root.addWidget(cols, 1)
 
         self.url = UrlBar()
         self.url.edit.setText(win.url_text)
@@ -134,8 +132,7 @@ class DownloadPage(QWidget):
         cv.addWidget(hline())
 
         c = win.choice
-        opts = QHBoxLayout()
-        opts.setSpacing(px(10))
+        opts = FlowLayout(spacing=px(10))
         self.mode = SegmentedControl([("video", "Video"), ("audio", "Audio")], c.mode)
         self.container = SegmentedControl([(x, x.upper().replace("WEBM", "WebM")) for x in VIDEO_CONTAINERS], c.container)
         self.quality = _combo(QUALITY_LADDER, c.max_height, 150)
@@ -146,7 +143,7 @@ class DownloadPage(QWidget):
             opts.addWidget(w)
         opts.addStretch(1)
         cv.addLayout(opts)
-        opts2 = QHBoxLayout()
+        opts2 = FlowLayout(spacing=px(8))
         opts2.setSpacing(px(8))
         self.subs = ToggleSwitch(c.subtitles)
         self.embed = ToggleSwitch(c.embed_subtitles)
@@ -174,7 +171,7 @@ class DownloadPage(QWidget):
         self.embed.toggled.connect(lambda _: self._choice_changed())
         self.smart.toggled.connect(win.set_smart)
 
-        qh = QHBoxLayout()
+        qh = FlowLayout(spacing=px(8))
         qh.addWidget(label("Downloads", "h2"))
         qh.addSpacing(8)
         self.counts = label("", "dim")
@@ -210,8 +207,7 @@ class DownloadPage(QWidget):
         brow.addStretch(1)
         sv.addLayout(brow)
         for w in (self.monitor, self.engine, saving):
-            w.setFixedWidth(px(330))
-            right.addWidget(w)
+            right.addWidget(w)          # fills its column; the column stacks under the left one when narrow
         right.addStretch(1)
         self.refresh()
 
@@ -456,12 +452,15 @@ class AboutPage(QWidget):
         v.setSpacing(px(8))
         top = QHBoxLayout()
         top.setSpacing(px(20))
-        top.addWidget(AppMark(68, "download"), 0, Qt.AlignTop)
+        logo = AppLogo(paths.app_icon_path(), 68)
+        top.addWidget(logo if logo.has_image() else AppMark(68, "download"), 0, Qt.AlignTop)
         col = QVBoxLayout()
         col.setSpacing(3)
         row = QHBoxLayout()
         row.setSpacing(10)
-        row.addWidget(label(APP_NAME, "h1"))
+        title = SplitTitle.from_name(APP_NAME, "Tek")
+        title.setProperty("role", "h1")
+        row.addWidget(title)
         row.addWidget(label(f"v{APP_VERSION}", chip="accent"), 0, Qt.AlignVCenter)
         row.addStretch(1)
         col.addLayout(row)

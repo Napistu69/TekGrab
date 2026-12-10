@@ -66,6 +66,8 @@ def smoke_gui() -> int:
     from .gui.theme.manager import install
     from .gui.window import TekGrabWindow
     install(paths.config_dir())
+    from .gui.theme.wheel import install_wheel_router
+    install_wheel_router()
     win = TekGrabWindow(startup_checks=False)
     win.show()
     for key in ("download", "queue", "history", "about"):

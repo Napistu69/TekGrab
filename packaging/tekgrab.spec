@@ -17,6 +17,8 @@ for extra in ("ffmpeg", "deno"):
     if d.is_dir():
         datas.append((str(d), extra))
 datas += collect_data_files("yt_dlp_ejs")
+if (ROOT / "packaging" / "icon.ico").is_file():
+    datas.append((str(ROOT / "packaging" / "icon.ico"), "icon"))   # window / taskbar / title bar logo
 
 hiddenimports = collect_submodules("yt_dlp") + collect_submodules("yt_dlp_ejs") + collect_submodules("tekgrab")
 
@@ -29,7 +31,7 @@ COMMON = dict(
     excludes=["tkinter", "mutagen", "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.Qt3DCore",
               "PySide6.QtQuick3D", "PySide6.QtMultimedia", "PySide6.QtPdf"],
 )
-ICON = str(ROOT / "packaging" / "icon.ico") if (ROOT / "packaging" / "icon.ico").is_file() else None
+ICON = str(ROOT / "packaging" / "icon.ico")  # exe icon for both exes (PyInstaller fails loudly if it is missing)
 
 a_gui = Analysis([str(ROOT / "packaging" / "launch.py")], **COMMON)
 a_cli = Analysis([str(ROOT / "packaging" / "launch_cli.py")], **COMMON)

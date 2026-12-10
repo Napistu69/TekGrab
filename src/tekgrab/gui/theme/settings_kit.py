@@ -9,7 +9,7 @@ from typing import Callable
 
 from PySide6.QtCore import QEvent, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import (QColorDialog, QFrame, QGridLayout, QHBoxLayout, QLineEdit, QSizePolicy, QSlider,
+from PySide6.QtWidgets import (QBoxLayout, QComboBox, QColorDialog, QFrame, QGridLayout, QHBoxLayout, QLineEdit, QSizePolicy, QSlider,
                                QStackedWidget, QVBoxLayout, QWidget)
 
 from . import fonts, mica
@@ -20,6 +20,7 @@ from .icons import draw_icon
 from .layout import scrolled
 from .manager import css_color, manager
 from .palette import (COLOUR_ROWS, FONT_SIZE_DEFAULT, FONT_SIZE_MAX, FONT_SIZE_MIN, THEMES, UI_SCALE_CHOICES, Appearance)
+from .layout import FlowColumns, WrapGrid
 from .widgets import (GlassCombo, GlassPanel, NavButton, SegmentedControl, ToggleSwitch, button, icon_only, label, mgr)
 
 AUTO_FONT = "Automatic (Segoe UI)"
@@ -49,19 +50,41 @@ class SettingRow(QWidget):
 
     def __init__(self, title: str, help_: str, control: QWidget | None, last: bool = False, parent=None):
         super().__init__(parent)
-        k = mgr().base_px / 14
+        k = min(mgr().base_px / 14, 3.0)     # row padding grows with text, but not without limit
         self.last = last
-        h = QHBoxLayout(self)
+        h = QBoxLayout(QBoxLayout.LeftToRight, self)
+        self._box = h
         h.setContentsMargins(0, round(14 * k), 0, round(14 * k))
         h.setSpacing(round(24 * k))
         col = QVBoxLayout()
         col.setSpacing(2)
-        col.addWidget(label(title, "title"))
+        self._title = label(title, "title", wrap=True)
+        col.addWidget(self._title)
         if help_:
             col.addWidget(label(help_, "caption", wrap=True))
         h.addLayout(col, 1)
+        self.control = control
         if control is not None:
             h.addWidget(control, 0, Qt.AlignVCenter | Qt.AlignRight)
+
+    def _reflow(self) -> None:
+        """Side by side when it fits; text above the control when the row is too narrow (large text / scale)."""
+        if self.control is None:
+            return
+        k = mgr().base_px / 14
+        need = self._title.fontMetrics().horizontalAdvance(self._title.text())
+        ctrl = max(self.control.minimumSizeHint().width(), self.control.minimumWidth())
+        need = min(need, round(260 * k)) + ctrl + round(24 * k)
+        stacked = self.width() < need
+        want = QBoxLayout.TopToBottom if stacked else QBoxLayout.LeftToRight
+        if self._box.direction() != want:
+            self._box.setDirection(want)
+            self._box.setAlignment(self.control, (Qt.AlignLeft | Qt.AlignVCenter) if stacked else (Qt.AlignRight | Qt.AlignVCenter))
+            self.updateGeometry()
+
+    def resizeEvent(self, e):
+        self._reflow()
+        super().resizeEvent(e)
 
     def paintEvent(self, ev):
         if not self.last:
@@ -75,7 +98,7 @@ def field(text: str, mono: bool = False, width: int = 280) -> QLineEdit:
     e = QLineEdit(text)
     if mono:
         e.setProperty("mono", True)
-    e.setMinimumWidth(round(width * mgr().base_px / 14))
+    e.setMinimumWidth(round(min(width, 120) * min(mgr().base_px / 14, 1.6)))
     return e
 
 
@@ -83,16 +106,20 @@ def combo(items: list[str], cur: int = 0, width: int = 200) -> GlassCombo:
     c = GlassCombo()
     c.addItems(items)
     c.setCurrentIndex(cur)
-    c.setMinimumWidth(round(width * mgr().base_px / 14))
+    c.setMinimumWidth(round(min(width, 110) * min(mgr().base_px / 14, 1.6)))
+    # A long entry (e.g. a font name) must not force the combo, and the page, wider than the panel.
+    c.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+    c.setMinimumContentsLength(8)
     return c
 
 
 def section(title: str, rows: list[QWidget], intro: str = "") -> QWidget:
     """A settings page: heading, optional intro line, then rows (SettingRow or any widget)."""
     k = mgr().base_px / 14
+    km = min(k, 3.0)                          # page padding is capped so large text keeps room for content
     w = QWidget()
     v = QVBoxLayout(w)
-    v.setContentsMargins(round(30 * k), round(26 * k), round(30 * k), round(20 * k))
+    v.setContentsMargins(round(30 * km), round(26 * km), round(30 * km), round(20 * km))
     v.setSpacing(0)
     v.addWidget(label(title, "h2"))
     if intro:
@@ -114,7 +141,7 @@ def card(title: str, hint: str = "") -> tuple[GlassPanel, QVBoxLayout]:
     v = QVBoxLayout(c)
     v.setContentsMargins(round(18 * k), round(14 * k), round(18 * k), round(14 * k))
     v.setSpacing(round(4 * k))
-    v.addWidget(label(title, "title"))
+    v.addWidget(label(title, "title", wrap=True))
     if hint:
         v.addWidget(label(hint, "caption", wrap=True))
     return c, v
@@ -238,7 +265,7 @@ class ColourRow(QWidget):
         h.setContentsMargins(0, round(4 * k), 0, round(4 * k))
         h.setSpacing(round(10 * k))
         lab = label(title, "title")
-        lab.setMinimumWidth(round(112 * k))
+        lab.setMinimumWidth(round(112 * min(k, 1.6)))
         h.addWidget(lab)
         self.swatch = _Swatch(self)
         self.swatch.clicked.connect(self.pick)
@@ -247,7 +274,7 @@ class ColourRow(QWidget):
         self.edit.setProperty("mono", True)
         self.edit.setPlaceholderText(theme_default)
         self.edit.setMaxLength(7)
-        self.edit.setMinimumWidth(round(96 * k))
+        self.edit.setMinimumWidth(round(96 * min(k, 1.6)))
         h.addWidget(self.edit, 1)
         pick_btn = button("Pick…")
         pick_btn.clicked.connect(self.pick)
@@ -396,8 +423,6 @@ class SettingsPanel(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(round(40 * k), round(30 * k), round(40 * k), round(40 * k))
         self.panel = GlassPanel("panel", 18)
-        self.panel.setMaximumSize(round(1260 * k), round(900 * k))
-        self.panel.setMinimumSize(round(860 * k), round(520 * k))
         self.panel.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         outer.addStretch(1)
         row = QHBoxLayout()
@@ -411,6 +436,7 @@ class SettingsPanel(QWidget):
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(0)
         nav = QWidget()
+        self._nav = nav
         nav.setFixedWidth(round(220 * k))
         nv = QVBoxLayout(nav)
         nv.setContentsMargins(round(14 * k), round(20 * k), round(10 * k), round(16 * k))
@@ -456,31 +482,24 @@ class SettingsPanel(QWidget):
         ap = mgr().appearance
         w = QWidget()
         outer = QVBoxLayout(w)
-        outer.setContentsMargins(round(28 * k), round(22 * k), round(28 * k), round(20 * k))
+        outer.setContentsMargins(round(28 * min(k, 3.0)), round(22 * min(k, 3.0)), round(28 * min(k, 3.0)), round(20 * min(k, 3.0)))
         outer.setSpacing(round(12 * k))
         outer.addWidget(label("Appearance", "h2"))
-        cols = QHBoxLayout()
-        cols.setSpacing(round(18 * k))
-        outer.addLayout(cols, 1)
-        left, right = QVBoxLayout(), QVBoxLayout()
-        left.setSpacing(round(12 * k))
-        right.setSpacing(round(12 * k))
-        cols.addLayout(left, 1)
-        cols.addLayout(right, 1)
+        cols = FlowColumns(2, spacing=18, min_col_width=440)
+        outer.addWidget(cols, 1)
+        left, right = cols.columns
 
         # -- colour theme
         card, v = self._card("Colour theme", "TekTribe themes follow the Colour Doctrine. * marks extras outside it.")
-        grid = QGridLayout()
-        grid.setSpacing(round(8 * k))
+        grid = WrapGrid(4, spacing=8)
         self.tiles = []
-        for i, key in enumerate(THEMES):
+        for key in THEMES:
             t = ThemeTile(key, key == ap.theme)
             t.clicked.connect(self._pick_theme)
             self.tiles.append(t)
-            grid.addWidget(t, i // 4, i % 4)
-        grid.setColumnStretch(4, 1)
+            grid.add(t)
         v.addSpacing(round(6 * k))
-        v.addLayout(grid)
+        v.addWidget(grid)
         left.addWidget(card)
 
         # -- fonts and size (same options as the other TekTribe tools)
@@ -624,15 +643,32 @@ class SettingsPanel(QWidget):
             self._place_close()
         return False
 
-    def resizeEvent(self, e):
+    def _fit_panel(self):
+        """Keep the panel inside the window at any font size / UI scale. Sizes written as design pixels are
+        scaled by k, but never beyond what the window can show (otherwise the panel spills out of view)."""
         k = mgr().base_px / 14
-        want = min(round(860 * k), max(round(520 * k), self.height() - round(90 * k)))
-        self.panel.setFixedHeight(want)
+        lay = self.layout()
+        m = max(8, min(round(40 * k), self.width() // 30))
+        mv = max(8, min(round(30 * k), self.height() // 30))
+        lay.setContentsMargins(m, mv, m, mv)
+        avail_w = max(200, self.width() - 2 * m)
+        kk = mgr().base_px / 14
+        self._nav.setFixedWidth(min(round(220 * kk), max(round(170 * min(kk, 1.5)), int(avail_w * 0.24))))
+        avail_h = max(200, self.height() - 2 * mv)
+        self.panel.setMinimumSize(min(round(860 * k), avail_w), min(round(520 * k), avail_h))
+        self.panel.setMaximumSize(min(round(1260 * k), avail_w), min(round(900 * k), avail_h))
+        want_h = min(round(860 * k), max(round(520 * k), self.height() - round(90 * k)), avail_h)
+        self.panel.setFixedHeight(want_h)
+
+    def resizeEvent(self, e):
+        self._fit_panel()
         super().resizeEvent(e)
         self._place_close()
 
     def showEvent(self, e):
         super().showEvent(e)
+        self._fit_panel()
+        self._place_close()
         self._place_close()
         self.setFocus()
 

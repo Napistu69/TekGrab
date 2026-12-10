@@ -41,3 +41,12 @@ def ytdlp_overlay_dir() -> Path:
 
 def gpl_ffmpeg_dir() -> Path:
     return config_dir() / "ffmpeg-gpl"
+
+
+def app_icon_path() -> Path | None:
+    """The app icon (.ico): bundled next to the frozen app, or packaging/icon.ico in a source checkout."""
+    base = app_base_dir()
+    for cand in (base / "icon" / "icon.ico", base / "packaging" / "icon.ico", base / "icon.ico"):
+        if cand.is_file():
+            return cand
+    return None

@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QAbstractButton, QComboBox, QFrame, QHBoxLayout, 
                                QStyle, QStyleOptionComboBox, QVBoxLayout, QWidget)
 
 from .icons import draw_icon
+from .brand import AppLogo
 from .manager import css_color, manager
 
 
@@ -385,7 +386,9 @@ class SegmentedControl(KbdFocus, QWidget):
         self.setMouseTracking(True)
         self.setCursor(Qt.PointingHandCursor)
         self.setFocusPolicy(Qt.StrongFocus)
-        self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        sp = QSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
+        sp.setHeightForWidth(True)
+        self.setSizePolicy(sp)
 
     def _seg_widths(self):
         fm = QFontMetrics(mgr().ui_font(0.96, 500))
@@ -396,7 +399,29 @@ class SegmentedControl(KbdFocus, QWidget):
         return QSize(sum(self._seg_widths()) + 8, round(mgr().base_px * 2.45))
 
     def minimumSizeHint(self):
-        return self.sizeHint()
+        # Never wider than the widest single segment: when space is short the segments wrap onto more rows.
+        widths = self._seg_widths()
+        return QSize(max(widths) + 8, round(mgr().base_px * 2.45))
+
+    def _rows(self, width: int) -> list[list[int]]:
+        rows, cur, used = [], [], 8
+        for i, w in enumerate(self._seg_widths()):
+            if cur and used + w > width:
+                rows.append(cur)
+                cur, used = [], 8
+            cur.append(i)
+            used += w
+        rows.append(cur)
+        return rows
+
+    def _row_h(self) -> int:
+        return round(mgr().base_px * 2.45)
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        return len(self._rows(width)) * self._row_h()
 
     def set_current(self, key: str, emit: bool = False):
         if key != self.current:
@@ -405,16 +430,25 @@ class SegmentedControl(KbdFocus, QWidget):
             if emit:
                 self.changed.emit(key)
 
-    def _index_at(self, x: float) -> int:
-        pos = 4
-        for i, w in enumerate(self._seg_widths()):
-            if pos <= x < pos + w:
+    def _segments(self) -> list[tuple[int, QRectF]]:
+        widths = self._seg_widths()
+        rh = self._row_h()
+        out = []
+        for r, row in enumerate(self._rows(self.width())):
+            x = 4.0
+            for i in row:
+                out.append((i, QRectF(x, r * rh + 4, widths[i], rh - 8)))
+                x += widths[i]
+        return out
+
+    def _index_at(self, x: float, y: float = 0.0) -> int:
+        for i, seg in self._segments():
+            if seg.left() <= x < seg.right() and seg.top() - 4 <= y < seg.bottom() + 4:
                 return i
-            pos += w
         return -1
 
     def mouseMoveEvent(self, e):
-        i = self._index_at(e.position().x())
+        i = self._index_at(e.position().x(), e.position().y())
         if i != self._hover:
             self._hover = i
             self.update()
@@ -424,7 +458,7 @@ class SegmentedControl(KbdFocus, QWidget):
         self.update()
 
     def mousePressEvent(self, e):
-        i = self._index_at(e.position().x())
+        i = self._index_at(e.position().x(), e.position().y())
         if i >= 0 and e.button() == Qt.LeftButton:
             self.set_current(self.items[i][0], True)
 
@@ -442,16 +476,22 @@ class SegmentedControl(KbdFocus, QWidget):
         t = mgr().theme
         p = QPainter(self)
         p.setRenderHints(QPainter.Antialiasing)
-        h = self.height()
-        track = QRectF(0.5, 0.5, self.width() - 1, h - 1)
-        p.setPen(QPen(css_color(t.field_border), 1))
-        p.setBrush(css_color(t.field_bg))
-        p.drawRoundedRect(track, h / 2, h / 2)
-        x = 4.0
+        rh = self._row_h()
         f = mgr().ui_font(0.96, 500)
-        for i, (key, text) in enumerate(self.items):
-            w = self._seg_widths()[i]
-            seg = QRectF(x, 4, w, h - 8)
+        segs = self._segments()
+        rows = self._rows(self.width())
+        for r, row in enumerate(rows):
+            xs = [seg for i, seg in segs if i in row]
+            if not xs:
+                continue
+            left = min(s.left() for s in xs) - 4
+            right = max(s.right() for s in xs) + 4
+            track = QRectF(left + 0.5, r * rh + 0.5, right - left - 1, rh - 1)
+            p.setPen(QPen(css_color(t.field_border), 1))
+            p.setBrush(css_color(t.field_bg))
+            p.drawRoundedRect(track, rh / 2, rh / 2)
+        for i, seg in segs:
+            key, text = self.items[i]
             sel = key == self.current
             if sel:
                 g = QLinearGradient(seg.topLeft(), seg.bottomLeft())
@@ -471,7 +511,6 @@ class SegmentedControl(KbdFocus, QWidget):
             p.setFont(f)
             p.setPen(QColor(t.text) if sel else css_color(t.text_dim))
             p.drawText(seg, Qt.AlignCenter, text)
-            x += w
         p.end()
 
 
@@ -659,14 +698,24 @@ class AppMark(QWidget):
 class TitleBar(QWidget):
     """Slim custom title bar: logo + name on the left, minimise / maximise / close on the right. Drag to move."""
 
-    def __init__(self, title: str, glyph: str = "grid", parent=None):
+    def __init__(self, title: str, glyph: str = "grid", parent=None, logo_path=None, split_prefix: str = ""):
+        """logo_path: the app's own icon image for the small logo (falls back to the drawn mark).
+        split_prefix: e.g. "Tek" shows the title in two colours split after that prefix (TekDex style)."""
         super().__init__(parent)
         lay = QHBoxLayout(self)
         lay.setContentsMargins(12, 0, 0, 0)
         lay.setSpacing(9)
-        lay.addWidget(AppMark(18, glyph))
-        self.title = QLabel(title)
-        self.title.setProperty("role", "dim")
+        logo = AppLogo(logo_path, 18) if logo_path else None
+        if logo is not None and logo.has_image():
+            lay.addWidget(logo)
+        else:
+            lay.addWidget(AppMark(18, glyph))
+        if split_prefix:
+            from .brand import SplitTitle
+            self.title = SplitTitle.from_name(title, split_prefix)
+        else:
+            self.title = QLabel(title)
+            self.title.setProperty("role", "dim")
         lay.addWidget(self.title)
         lay.addStretch(1)
         self.btn_min = CaptionButton("min")

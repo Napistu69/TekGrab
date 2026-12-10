@@ -60,7 +60,8 @@ def friendly_unlisted_plan(spec) -> str:
 class TekGrabWindow(GlassShell):
     def __init__(self, settings: Settings | None = None, downloader=None, history: History | None = None,
                  presets: PresetStore | None = None, startup_checks: bool = True):
-        super().__init__(APP_NAME, APP_VERSION, glyph="download", start_page="download", defer_build=True)
+        super().__init__(APP_NAME, APP_VERSION, glyph="download", start_page="download", defer_build=True,
+                         logo_path=paths.app_icon_path(), split_prefix="Tek")
         self.settings = settings or Settings.load()
         self.bridge = QueueBridge()
         self.bridge.job_changed.connect(self._on_job_changed, Qt.QueuedConnection)

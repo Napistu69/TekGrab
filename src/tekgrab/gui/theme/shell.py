@@ -266,10 +266,14 @@ class GlassShell(QWidget):
     """Base window. Subclass and override the four hooks below."""
 
     def __init__(self, app_name: str, version: str, glyph: str = "grid", start_page: str | None = None,
-                 defer_build: bool = False):
+                 defer_build: bool = False, logo_path=None, split_prefix: str = ""):
         """defer_build=True: the subclass sets up its own state first, then calls self.build()."""
         super().__init__()
         self.app_name, self.version, self.glyph = app_name, version, glyph
+        self.logo_path, self.split_prefix = logo_path, split_prefix
+        if logo_path:
+            from PySide6.QtGui import QIcon
+            self.setWindowIcon(QIcon(str(logo_path)))
         manager().apply()
         self.backdrop = None
         self.toast: Toast | None = None
@@ -357,7 +361,7 @@ class GlassShell(QWidget):
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
-        self.titlebar = TitleBar(self.app_name, self.glyph)
+        self.titlebar = TitleBar(self.app_name, self.glyph, logo_path=self.logo_path, split_prefix=self.split_prefix)
         self.titlebar.setVisible(not manager().appearance.native_frame)
         root.addWidget(self.titlebar)
         body = QHBoxLayout()

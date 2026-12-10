@@ -1,7 +1,8 @@
-"""Single place for the product name, so a rename is a one-line change."""
+"""Single place for the product name. TekGrab is the final name (confirmed by Napistu, 10 December 2026)."""
 
 APP_NAME = "TekGrab"
 APP_ID = APP_NAME.lower()
+APP_USER_MODEL_ID = "TekTribe.TekGrab"   # Windows taskbar identity
 APP_VERSION = "0.1.0"
 ORG_NAME = APP_NAME
 GITHUB_REPO = "Napistu69/TekGrab"

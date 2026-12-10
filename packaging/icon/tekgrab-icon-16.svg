@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TekGrab icon, drawn from scratch by scripts/make_icon.py. TekTribe Ember. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="ember" cx="0.80" cy="0.95" r="1.05">
+      <stop offset="0" stop-color="#b5481b"/>
+      <stop offset="0.40" stop-color="#8e2a12"/>
+      <stop offset="1" stop-color="#1a0d07"/>
+    </radialGradient>
+    <linearGradient id="glyph" x1="0" y1="32.0" x2="0" y2="220.0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff1e0"/>
+      <stop offset="1" stop-color="#d9a441"/>
+    </linearGradient>
+  </defs>
+  <rect x="1.25" y="1.25" width="253.5" height="253.5" rx="56" fill="url(#ember)"
+        stroke="#E08A2E" stroke-opacity="0.27" stroke-width="2.5"/>
+  <g fill="none" stroke="url(#glyph)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 128.0 48.0 L 128.0 146.0"/>
+    <path d="M 84.0 104.0 L 128.0 146.0 L 172.0 104.0"/>
+    <path d="M 76.0 150.0 L 76.0 176.0 L 76.1 178.7 L 76.5 181.5 L 77.2 184.1 L 78.1 186.7 L 79.3 189.2 L 80.7 191.6 L 82.4 193.8 L 84.2 195.8 L 86.2 197.6 L 88.4 199.3 L 90.8 200.7 L 93.3 201.9 L 95.9 202.8 L 98.5 203.5 L 101.3 203.9 L 104.0 204.0 L 152.0 204.0 L 154.7 203.9 L 157.5 203.5 L 160.1 202.8 L 162.7 201.9 L 165.2 200.7 L 167.6 199.3 L 169.8 197.6 L 171.8 195.8 L 173.6 193.8 L 175.3 191.6 L 176.7 189.2 L 177.9 186.7 L 178.8 184.1 L 179.5 181.5 L 179.9 178.7 L 180.0 176.0 L 180.0 150.0"/>
+  </g>
+</svg>
