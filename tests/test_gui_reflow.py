@@ -229,3 +229,41 @@ def test_link_bar_wraps_its_buttons_under_the_field_when_narrow(app, isolated_co
     assert bar.edit.width() >= bar.width() - 2 * bar.layout().contentsMargins().left() - 2
     assert bar.paste.geometry().right() <= bar.width() and bar.go.geometry().right() <= bar.width()
     win.close()
+
+
+def test_segmented_control_squeezes_and_stacks_instead_of_forcing_width(app, isolated_config, tmp_path):
+    from tekgrab.gui.theme.widgets import SegmentedControl
+    set_manager(ThemeManager(Appearance(font_size=FONT_SIZE_MAX, ui_scale=200), isolated_config / "appearance.json"))
+    seg = SegmentedControl([("a", "Bundled (LGPL)"), ("b", "GPL build"), ("c", "My own")], "a")
+    assert seg.minimumSizeHint().width() <= seg._floor() + 8
+    narrow = seg._floor() + 8
+    assert len(seg._rows(narrow)) == 3                       # one segment per row = stacked
+    assert all(w <= narrow for w in seg._seg_widths(narrow))  # and none wider than the control (text is elided)
+    assert len(seg._rows(seg.sizeHint().width())) == 1       # roomy: still one row
+
+
+@pytest.mark.parametrize("width", [2560, 2100])
+def test_colour_rows_wrap_under_their_label_when_narrow(app, isolated_config, tmp_path, width):
+    from tekgrab.gui.theme.settings_kit import ColourRow
+    win = build(app, isolated_config, tmp_path, FONT_SIZE_MAX, 200, width)
+    settle(app, win, lambda: win.open_settings("appearance"))
+    rows = win.settings_panel.findChildren(ColourRow)
+    assert rows
+    for r in rows:
+        assert r.edit.geometry().right() <= r.width() and r.pick_btn.geometry().right() <= r.width()
+    win.close()
+
+
+def test_sidebar_scrolls_instead_of_squashing_entries(app, isolated_config, tmp_path):
+    win = build(app, isolated_config, tmp_path, FONT_SIZE_MAX, 200, 2560, 900)
+    sb = win.sidebar
+    app.processEvents()
+    bar = sb.scroll.verticalScrollBar()
+    assert bar.maximum() > 0, "the sidebar should scroll at this size"
+    bs = [b for b in sb.findChildren(type(sb.buttons["download"]))]
+    bs.sort(key=lambda b: b.mapTo(sb.scroll.widget(), b.rect().topLeft()).y())
+    for a, b in zip(bs, bs[1:]):
+        ya = a.mapTo(sb.scroll.widget(), a.rect().bottomLeft()).y()
+        yb = b.mapTo(sb.scroll.widget(), b.rect().topLeft()).y()
+        assert yb >= ya - 1, "sidebar entries overlap"
+    win.close()

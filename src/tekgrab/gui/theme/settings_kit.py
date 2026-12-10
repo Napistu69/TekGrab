@@ -261,30 +261,65 @@ class ColourRow(QWidget):
         super().__init__(parent)
         k = mgr().base_px / 14
         self.key, self.default, self._pick, self.title = key, theme_default, pick, title
-        h = QHBoxLayout(self)
-        h.setContentsMargins(0, round(4 * k), 0, round(4 * k))
-        h.setSpacing(round(10 * k))
-        lab = label(title, "title")
-        lab.setMinimumWidth(round(112 * min(k, 1.6)))
-        h.addWidget(lab)
+        self._g = QGridLayout(self)
+        self._g.setContentsMargins(0, round(4 * k), 0, round(4 * k))
+        self._g.setHorizontalSpacing(round(10 * k))
+        self._g.setVerticalSpacing(round(4 * k))
+        self.lab = label(title, "title")
+        self.lab.setMinimumWidth(round(112 * min(k, 1.6)))
         self.swatch = _Swatch(self)
         self.swatch.clicked.connect(self.pick)
-        h.addWidget(self.swatch)
         self.edit = QLineEdit(value)
         self.edit.setProperty("mono", True)
         self.edit.setPlaceholderText(theme_default)
         self.edit.setMaxLength(7)
         self.edit.setMinimumWidth(round(96 * min(k, 1.6)))
-        h.addWidget(self.edit, 1)
-        pick_btn = button("Pick…")
-        pick_btn.clicked.connect(self.pick)
+        self.pick_btn = button("Pick…")
+        self.pick_btn.clicked.connect(self.pick)
         self.clear = icon_only("close", "Use the theme's colour")
         self.clear.clicked.connect(self.clear_value)
-        h.addWidget(pick_btn)
-        h.addWidget(self.clear)
+        self._stacked: bool | None = None
+        self._arrange(False)
         self.edit.textChanged.connect(self._text)
         self.edit.editingFinished.connect(self._done)
         self._text(value)
+
+    def _controls(self):
+        return (self.swatch, self.edit, self.pick_btn, self.clear)
+
+    def _arrange(self, stacked: bool) -> None:
+        if stacked == self._stacked:
+            return
+        self._stacked = stacked
+        for w in (self.lab, *self._controls()):
+            self._g.removeWidget(w)
+        r = 1 if stacked else 0
+        c0 = 0 if stacked else 1
+        if stacked:
+            self._g.addWidget(self.lab, 0, 0, 1, 4)
+        else:
+            self._g.addWidget(self.lab, 0, 0)
+        for i, w in enumerate(self._controls()):
+            self._g.addWidget(w, r, c0 + i)
+        for c in range(5):
+            self._g.setColumnStretch(c, 0)
+        self._g.setColumnStretch(c0 + 1, 1)
+        self.updateGeometry()
+
+    def _controls_min(self) -> int:
+        sp = self._g.horizontalSpacing()
+        ws = [w.minimumSizeHint().width() for w in self._controls() if not w.isHidden() or w is self.clear]
+        return sum(ws) + sp * (len(ws) - 1)
+
+    def minimumSizeHint(self):
+        from PySide6.QtCore import QSize
+        base = super().minimumSizeHint()
+        return QSize(max(self.lab.minimumSizeHint().width(), self._controls_min()), base.height())
+
+    def resizeEvent(self, e):
+        need = self.lab.minimumWidth() + self._g.horizontalSpacing() + self._controls_min()
+        self._arrange(self.width() < need)
+        super().resizeEvent(e)
 
     def current(self) -> str:
         return clean_hex(self.edit.text())

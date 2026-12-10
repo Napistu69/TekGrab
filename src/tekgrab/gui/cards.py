@@ -263,7 +263,7 @@ class UrlBar(GlassPanel):
         self.edit.setPlaceholderText("Paste a video, playlist or channel link")
         self.paste = button("Paste", "flat")
         self.go = ibutton("Fetch", "search", "primary")
-        self.edit.setTextMargins(pad(26), 0, 0, 0)          # room for the link icon
+        self.edit.setTextMargins(round(mgr().base_px * 1.35) + pad(14), 0, 0, 0)     # room for the link icon, grows with the text
         self._grid = QGridLayout(self)
         self._grid.setContentsMargins(pad(22), pad(9), pad(12), pad(9))
         self._grid.setHorizontalSpacing(pad(10))

@@ -169,7 +169,16 @@ class Sidebar(GlassPanel):
         super().__init__("sidebar", 0)
         k = mgr().base_px / 14
         self.setFixedWidth(round(204 * k))
-        v = QVBoxLayout(self)
+        # the entries live in a scroll area: when text is huge and the window is short they scroll instead of
+        # being squashed on top of each other
+        from .layout import scrolled
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        inner = QWidget()
+        self.scroll = scrolled(inner)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        outer.addWidget(self.scroll)
+        v = QVBoxLayout(inner)
         v.setContentsMargins(round(10 * k), round(10 * k), round(10 * k), round(12 * k))
         v.setSpacing(round(2 * k))
         self.buttons: dict[str, NavButton] = {}

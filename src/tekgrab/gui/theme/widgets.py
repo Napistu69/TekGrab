@@ -437,22 +437,36 @@ class SegmentedControl(KbdFocus, QWidget):
         sp.setHeightForWidth(True)
         self.setSizePolicy(sp)
 
-    def _seg_widths(self):
+    def _natural_widths(self):
         fm = QFontMetrics(mgr().ui_font(0.96, 500))
         pad = round(mgr().base_px * 1.35)
         return [fm.horizontalAdvance(lbl) + pad * 2 for _, lbl in self.items]
+
+    def _floor(self) -> int:
+        """Narrowest a segment may be squeezed to: about 6 text sizes wide, whatever its label says."""
+        return round(mgr().base_px * 6)
+
+    def _seg_widths(self, width: int | None = None):
+        """Natural widths; when a single segment is wider than the whole control it is squeezed (its text is
+        elided) down to the control's width, but never below the floor."""
+        nat = self._natural_widths()
+        if width is None:
+            return nat
+        limit = max(self._floor(), width - 8)
+        return [min(w, limit) for w in nat]
 
     def sizeHint(self):
         return QSize(sum(self._seg_widths()) + 8, round(mgr().base_px * 2.45))
 
     def minimumSizeHint(self):
-        # Never wider than the widest single segment: when space is short the segments wrap onto more rows.
-        widths = self._seg_widths()
-        return QSize(max(widths) + 8, round(mgr().base_px * 2.45))
+        # Never wider than the floor: when space is short the segments wrap onto more rows (stacked), and a
+        # segment that is still too wide has its text elided.
+        widths = self._natural_widths()
+        return QSize(min(max(widths), self._floor()) + 8, round(mgr().base_px * 2.45))
 
     def _rows(self, width: int) -> list[list[int]]:
         rows, cur, used = [], [], 8
-        for i, w in enumerate(self._seg_widths()):
+        for i, w in enumerate(self._seg_widths(width)):
             if cur and used + w > width:
                 rows.append(cur)
                 cur, used = [], 8
@@ -478,7 +492,7 @@ class SegmentedControl(KbdFocus, QWidget):
                 self.changed.emit(key)
 
     def _segments(self) -> list[tuple[int, QRectF]]:
-        widths = self._seg_widths()
+        widths = self._seg_widths(self.width())
         rh = self._row_h()
         out = []
         for r, row in enumerate(self._rows(self.width())):
@@ -557,7 +571,8 @@ class SegmentedControl(KbdFocus, QWidget):
                 p.drawRoundedRect(seg.adjusted(-1, -1, 1, 1), seg.height() / 2 + 1, seg.height() / 2 + 1)
             p.setFont(f)
             p.setPen(QColor(t.text) if sel else css_color(t.text_dim))
-            p.drawText(seg, Qt.AlignCenter, text)
+            shown = QFontMetrics(f).elidedText(text, Qt.ElideRight, max(1, int(seg.width() - mgr().base_px)))
+            p.drawText(seg, Qt.AlignCenter, shown)
         p.end()
 
 
