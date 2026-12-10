@@ -7,7 +7,18 @@ import sys
 from .branding import APP_NAME, APP_VERSION
 
 
+def _safe_console() -> None:
+    """Windows consoles often use a legacy code page (cp1252). A title with a character it cannot show
+    (e.g. a full-width colon) must never crash the command line, so unprintable characters become '?'."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def cli(argv: list[str]) -> int:
+    _safe_console()
     from . import engine
     from .formats import AUDIO_FORMATS, VIDEO_CONTAINERS, DrmError
     from .settings import Settings
