@@ -54,6 +54,13 @@ class SplitTitle(QLabel):
     def parts(self) -> tuple[str, str]:
         return self._first, self._second
 
+    def minimumSizeHint(self):
+        """A heading may be clipped rather than push a narrow page wider."""
+        from PySide6.QtCore import QSize
+        from PySide6.QtGui import QFontMetrics
+        base = super().minimumSizeHint()
+        return QSize(min(base.width(), QFontMetrics(self.font()).horizontalAdvance("mmmm")), base.height())
+
     def _refresh(self) -> None:
         c1 = role_colour(self.first_role).name()
         c2 = role_colour(self.second_role).name()

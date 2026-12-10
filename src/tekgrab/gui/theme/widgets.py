@@ -55,6 +55,8 @@ def label(text: str = "", role: str | None = None, wrap: bool = False, chip: str
     # Body text wraps by default so one long line can never push a page wider than its window.
     # Chips, headings and eyebrow captions stay on one line.
     lb.setWordWrap(wrap or (role in ("title", "caption", "dim", "faint", "mono") and not chip))
+    if not lb.wordWrap():
+        lb.setProperty("clip_ok", True)           # one-line headings/notes may be clipped instead of widening a narrow page
     return lb
 
 
