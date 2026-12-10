@@ -64,8 +64,12 @@ class ShrinkButton(QPushButton):
     """Text button that can be narrower than its label (the end is cut) so it never forces a page wider.
     Layouts that wrap (FlowLayout) still give it its full width whenever there is room."""
 
+    keep_full_text = False      # True: never narrower than the whole label (the link bar's buttons)
+
     def minimumSizeHint(self) -> QSize:
         base = super().sizeHint()
+        if self.keep_full_text:
+            return base
         fm = QFontMetrics(self.font())
         room = base.width() - fm.horizontalAdvance(self.text())          # padding around the text
         return QSize(min(base.width(), room + fm.horizontalAdvance("Wide…")), base.height())
@@ -138,11 +142,13 @@ class IconTextButton(QPushButton):
         k = mgr().base_px / 14
         return QSize(round(32 * min(k, 3.0)) + isz + 8 + tw, round(34 * k))
 
+    keep_full_text = False      # True: never narrower than the whole label
+
     def minimumSizeHint(self) -> QSize:
         """Can shrink (the label is elided with '…', full text in the tooltip) instead of forcing the page wider."""
         f, isz, tw = self._metrics()
         k = mgr().base_px / 14
-        short = min(tw, QFontMetrics(f).horizontalAdvance("Wide…"))
+        short = tw if self.keep_full_text else min(tw, QFontMetrics(f).horizontalAdvance("Wide…"))
         return QSize(round(32 * min(k, 3.0)) + isz + 8 + short, round(34 * k))
 
     def paintEvent(self, ev):
@@ -663,8 +669,25 @@ class NavButton(KbdFocus, QAbstractButton):
         self.setAutoExclusive(False)
         self.setCursor(Qt.PointingHandCursor)
         self.compact = compact
+        self.icon_only_mode = False
         self.setAttribute(Qt.WA_Hover, True)
         self.setFocusPolicy(Qt.TabFocus)
+
+    def set_icon_only(self, on: bool) -> None:
+        """Icon-only nav (big text, narrow panel): the label is hidden, the full name lives in the tooltip."""
+        if on == self.icon_only_mode:
+            return
+        self.icon_only_mode = on
+        self.setToolTip(self.text() if on else "")
+        self.update()
+
+    def text_room(self) -> int:
+        """Width the label area gets in the button's current size."""
+        isz = round(mgr().base_px * 1.3)
+        return self.width() - 2 - (12 + isz + 11) - (8 if self.icon_only_mode else 12)
+
+    def label_width(self) -> int:
+        return QFontMetrics(mgr().ui_font(1.0, 600)).horizontalAdvance(self.text())
 
     def sizeHint(self):
         k = mgr().base_px / 14
@@ -694,10 +717,12 @@ class NavButton(KbdFocus, QAbstractButton):
         sel = self.isChecked()
         col = QColor(t.accent) if (sel and not self.compact) else (QColor(t.text) if sel or self.underMouse() else css_color(t.text_dim))
         isz = round(mgr().base_px * 1.3)
-        draw_icon(p, self.icon_name, QRectF(r.left() + 12, r.center().y() - isz / 2, isz, isz), col, 1.7)
+        ix = r.center().x() - isz / 2 if self.icon_only_mode else r.left() + 12
+        draw_icon(p, self.icon_name, QRectF(ix, r.center().y() - isz / 2, isz, isz), col, 1.7)
         p.setFont(mgr().ui_font(1.0, 600 if sel else 500))
         p.setPen(QColor(t.text) if sel else (QColor(t.text) if self.underMouse() else css_color(t.text_dim, 1.15)))
-        p.drawText(QRectF(r.left() + 12 + isz + 11, r.top(), r.width() - 60, r.height()), Qt.AlignVCenter | Qt.AlignLeft, self.text())
+        if not self.icon_only_mode:
+            p.drawText(QRectF(r.left() + 12 + isz + 11, r.top(), r.width() - 60, r.height()), Qt.AlignVCenter | Qt.AlignLeft, self.text())
         if self.badge:
             f = mgr().ui_font(0.78, 700)
             p.setFont(f)

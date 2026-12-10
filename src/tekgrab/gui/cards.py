@@ -263,6 +263,8 @@ class UrlBar(GlassPanel):
         self.edit.setPlaceholderText("Paste a video, playlist or channel link")
         self.paste = button("Paste", "flat")
         self.go = ibutton("Fetch", "search", "primary")
+        self.paste.keep_full_text = True
+        self.go.keep_full_text = True
         self.edit.setTextMargins(round(mgr().base_px * 1.35) + pad(14), 0, 0, 0)     # room for the link icon, grows with the text
         self._grid = QGridLayout(self)
         self._grid.setContentsMargins(pad(22), pad(9), pad(12), pad(9))
@@ -284,14 +286,29 @@ class UrlBar(GlassPanel):
         self._mode = mode
         for w in (self.edit, self.paste, self.go):
             self._grid.removeWidget(w)
+        if getattr(self, "_btn_row", None) is not None:
+            row = self._btn_row
+            while row.count():
+                it = row.takeAt(0)
+                if it.widget() is not None:
+                    it.widget().setParent(self)
+            self._grid.removeItem(row)
+            row.deleteLater()
+            self._btn_row = None
         if mode == 0:
             self._grid.addWidget(self.edit, 0, 0)
             self._grid.addWidget(self.paste, 0, 1)
             self._grid.addWidget(self.go, 0, 2)
         elif mode == 1:
             self._grid.addWidget(self.edit, 0, 0, 1, 3)
-            self._grid.addWidget(self.paste, 1, 1)
-            self._grid.addWidget(self.go, 1, 2)
+            row = QHBoxLayout()
+            row.setContentsMargins(0, 0, 0, 0)
+            row.setSpacing(self._grid.horizontalSpacing())
+            row.addStretch(1)
+            row.addWidget(self.paste)
+            row.addWidget(self.go)
+            self._btn_row = row
+            self._grid.addLayout(row, 1, 0, 1, 3)
         else:
             self._grid.addWidget(self.edit, 0, 0, 1, 3)
             self._grid.addWidget(self.paste, 1, 0, 1, 3)
@@ -307,7 +324,8 @@ class UrlBar(GlassPanel):
         gap = self._grid.horizontalSpacing()
         if width >= side + px(220) + self.paste.sizeHint().width() + self.go.sizeHint().width() + 2 * gap:
             return 0
-        if width >= side + self.paste.minimumSizeHint().width() + self.go.minimumSizeHint().width() + gap:
+        # full button labels, never elided: if both buttons side by side would not fit at full width, stack them
+        if width >= side + self.paste.sizeHint().width() + self.go.sizeHint().width() + gap:
             return 1
         return 2
 

@@ -267,3 +267,55 @@ def test_sidebar_scrolls_instead_of_squashing_entries(app, isolated_config, tmp_
         yb = b.mapTo(sb.scroll.widget(), b.rect().topLeft()).y()
         assert yb >= ya - 1, "sidebar entries overlap"
     win.close()
+
+
+@pytest.mark.parametrize("font,scale,width", COMBOS)
+def test_settings_nav_labels_are_whole_or_icon_only(app, isolated_config, tmp_path, font, scale, width):
+    win = build(app, isolated_config, tmp_path, font, scale, width)
+    settle(app, win, lambda: win.open_settings("formats"))
+    panel = win.settings_panel
+    for key, b in panel.nav_buttons.items():
+        if b.icon_only_mode:
+            assert b.toolTip() == b.text()
+        else:
+            assert b.text_room() >= b.label_width(), f"nav label {b.text()!r} is cut at font {font}, scale {scale}%"
+    foot = panel._footer
+    if foot is not None and foot.isVisible():
+        assert foot.fontMetrics().horizontalAdvance(foot.text()) <= foot.width() + 1, "footer is cut"
+    win.close()
+
+
+def test_settings_nav_goes_icon_only_at_large_text(app, isolated_config, tmp_path):
+    win = build(app, isolated_config, tmp_path, FONT_SIZE_MAX, 200, 2100)
+    settle(app, win, lambda: win.open_settings("formats"))
+    assert all(b.icon_only_mode for b in win.settings_panel.nav_buttons.values())
+    win.close()
+
+
+@pytest.mark.parametrize("font,scale,width", COMBOS)
+def test_settings_row_label_column_keeps_twelve_characters(app, isolated_config, tmp_path, font, scale, width):
+    from PySide6.QtWidgets import QBoxLayout
+    from tekgrab.gui.theme.settings_kit import SettingRow
+    win = build(app, isolated_config, tmp_path, font, scale, width)
+    for key in SETTINGS_PAGES:
+        settle(app, win, lambda k=key: win.open_settings(k))
+        for r in win.settings_panel.pages[key].findChildren(SettingRow):
+            if r.control is None or r.width() <= 0:
+                continue
+            if r._box.direction() == QBoxLayout.LeftToRight:
+                assert r._label_col_width() >= r._threshold() - 2, \
+                    f"label column of {r._title.text()!r} is narrower than 12 characters ({key}, font {font}, {width})"
+    win.close()
+
+
+def test_link_bar_buttons_keep_their_full_labels(app, isolated_config, tmp_path):
+    from tekgrab.gui.cards import UrlBar
+    for width in (2560, 2100, 1700):
+        win = build(app, isolated_config, tmp_path, FONT_SIZE_MAX, 200, width)
+        settle(app, win, lambda: win.navigate("download"))
+        bar = win.pages["download"].findChildren(UrlBar)[0]
+        for b in (bar.paste, bar.go):
+            assert b.width() >= b.sizeHint().width() - 1, f"{width}: link-bar button is narrower than its full label"
+            assert b.width() >= b.minimumSizeHint().width() - 1
+            assert b.minimumSizeHint().width() >= b.sizeHint().width()
+        win.close()

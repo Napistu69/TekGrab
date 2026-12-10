@@ -45,6 +45,9 @@ class PreviewText:
     button: str = "Main button"
 
 
+LABEL_MIN_CHARS = 12
+
+
 class SettingRow(QWidget):
     """Title + help text on the left, the control on the right, hairline underneath."""
 
@@ -60,22 +63,35 @@ class SettingRow(QWidget):
         col.setSpacing(2)
         self._title = label(title, "title", wrap=True)
         col.addWidget(self._title)
+        self._help = None
         if help_:
-            col.addWidget(label(help_, "caption", wrap=True))
+            self._help = label(help_, "caption", wrap=True)
+            col.addWidget(self._help)
         h.addLayout(col, 1)
         self.control = control
         if control is not None:
             h.addWidget(control, 0, Qt.AlignVCenter | Qt.AlignRight)
 
+    def _label_col_width(self) -> int:
+        cols = [w for w in (self._title, getattr(self, "_help", None)) if w is not None]
+        return min(w.width() for w in cols)
+
+    def _threshold(self) -> int:
+        return LABEL_MIN_CHARS * self._title.fontMetrics().horizontalAdvance("n")
+
     def _reflow(self) -> None:
-        """Side by side when it fits; text above the control when the row is too narrow (large text / scale)."""
+        """Side by side while the label column keeps ~12 characters; otherwise the control drops under the label.
+        The decision uses the label column's real laid-out width, so it does not depend on how much the control
+        can shrink."""
         if self.control is None:
             return
-        k = mgr().base_px / 14
-        need = self._title.fontMetrics().horizontalAdvance(self._title.text())
-        ctrl = max(self.control.minimumSizeHint().width(), self.control.minimumWidth())
-        need = min(need, round(260 * k)) + ctrl + round(24 * k)
-        stacked = self.width() < need
+        stacked = self._box.direction() == QBoxLayout.TopToBottom
+        if not stacked and self._label_col_width() < self._threshold() and self.width() > 0:
+            stacked = True
+        elif stacked:
+            # go back side by side only if the label column would then still be wide enough
+            ctrl = max(self.control.minimumSizeHint().width(), self.control.minimumWidth(), self.control.sizeHint().width())
+            stacked = self.width() < self._threshold() + ctrl + self._box.spacing()
         want = QBoxLayout.TopToBottom if stacked else QBoxLayout.LeftToRight
         if self._box.direction() != want:
             self._box.setDirection(want)
@@ -486,8 +502,16 @@ class SettingsPanel(QWidget):
             self.nav_buttons[s.key] = b
             nv.addWidget(b)
         nv.addStretch(1)
+        self._nav_title = None
+        for i in range(nv.count()):
+            w = nv.itemAt(i).widget()
+            if w is not None:
+                self._nav_title = w
+                break
+        self._footer = None
         if footer:
-            nv.addWidget(label(footer, "faint"))
+            self._footer = label(footer, "faint")
+            nv.addWidget(self._footer)
         h.addWidget(nav)
         sep = QFrame()
         sep.setFixedWidth(1)
@@ -694,6 +718,36 @@ class SettingsPanel(QWidget):
         self.panel.setMaximumSize(min(round(1260 * k), avail_w), min(round(900 * k), avail_h))
         want_h = min(round(860 * k), max(round(520 * k), self.height() - round(90 * k)), avail_h)
         self.panel.setFixedHeight(want_h)
+        self._update_nav_mode()
+
+    def _update_nav_mode(self) -> None:
+        """Settings nav: full labels when they fit, icon-only (tooltip = full name) when they would be cut.
+        The footer under it is one elided line, hidden when the nav is icon-only."""
+        btns = list(self.nav_buttons.values())
+        if not btns:
+            return
+        # would a label be cut if the buttons were drawn with text? (compute with text mode on)
+        for b in btns:
+            b.set_icon_only(False)
+        self._nav.layout().activate()
+        need = max(b.label_width() - b.text_room() for b in btns)
+        icon_only = need > 0
+        for b in btns:
+            b.set_icon_only(icon_only)
+        if self._footer is not None:
+            self._footer.setVisible(not icon_only)
+            if not icon_only:
+                fm = self._footer.fontMetrics()
+                w = self._footer.width() or (self._nav.width() - round(24 * mgr().base_px / 14))
+                full = self._footer.property("full_text") or self._footer.text()
+                self._footer.setProperty("full_text", full)
+                shown = fm.elidedText(full, Qt.ElideRight, max(1, w))
+                if shown != full and fm.horizontalAdvance(full) <= w:
+                    shown = full
+                self._footer.setText(shown)
+                self._footer.setToolTip(full if shown != full else "")
+        if self._nav_title is not None:
+            self._nav_title.setVisible(not icon_only or self._nav.width() > self._nav_title.sizeHint().width())
 
     def resizeEvent(self, e):
         self._fit_panel()
