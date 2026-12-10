@@ -183,15 +183,16 @@ def test_first_run_notice_shown_once_and_remembered(app, kit, tmp_path):
 
 
 def test_ytdlp_toast_only_when_users_check_finds_update(app, kit, tmp_path, monkeypatch):
+    # 15 s, not 3: in a full run the shared worker pool can still be busy with earlier tests' background jobs
     from tekgrab.gui import window as W
     win = make(tmp_path)
     monkeypatch.setattr(W, "check_ytdlp", lambda cur: (False, cur))
     win.check_ytdlp_update()
-    assert pump(app, 3, lambda: not win.ytdlp_busy)
+    assert pump(app, 15, lambda: not win.ytdlp_busy)
     assert win.toast is None and "up to date" in win.ytdlp_status
     monkeypatch.setattr(W, "check_ytdlp", lambda cur: (True, "2099.1.1"))
     win.check_ytdlp_update()
-    assert pump(app, 3, lambda: win.toast is not None)
+    assert pump(app, 15, lambda: win.toast is not None)
     assert "2099.1.1" in win.toast.body.text()
     win.close()
 
