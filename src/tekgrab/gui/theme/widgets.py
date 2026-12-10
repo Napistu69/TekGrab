@@ -41,7 +41,7 @@ class ShrinkLabel(QLabel):
             return base
         # wrapped text wraps; a one-line chip or small note is allowed to be clipped rather than push the page wider
         fm = QFontMetrics(self.font())
-        return QSize(min(base.width(), fm.horizontalAdvance("mmmm" if clip_ok else "mmmmmmmm")), base.height())
+        return QSize(min(base.width(), fm.horizontalAdvance("mmmm" if clip_ok else "mmmmmm")), base.height())
 
 
 def label(text: str = "", role: str | None = None, wrap: bool = False, chip: str | None = None) -> QLabel:
