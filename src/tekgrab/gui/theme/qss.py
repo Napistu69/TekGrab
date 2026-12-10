@@ -22,8 +22,8 @@ QLabel[role="accent"] { color: $accent; font-size: ${small}px; }
 QLabel[role="eyebrow"] { color: $text_faint; font-size: ${tiny}px; font-weight: 600; letter-spacing: 1px; }
 QLabel[chip] { border-radius: ${chip_r}px; padding: 2px 10px; font-size: ${tiny}px; font-weight: 600; border: 1px solid transparent; }
 QLabel[chip="accent"] { background: $accent_soft; color: $accent; border-color: $accent_soft; }
-QLabel[chip="warn"] { background: rgba(242,184,75,0.14); color: $warn; }
-QLabel[chip="danger"] { background: rgba(255,107,107,0.14); color: $danger; }
+QLabel[chip="warn"] { background: $hover_bg; color: $warn; border-color: $border; }
+QLabel[chip="danger"] { background: $hover_bg; color: $danger; border-color: $border; }
 QLabel[chip="dim"] { background: $hover_bg; color: $text_dim; }
 
 QPushButton { background: $field_bg; border: 1px solid $field_border; border-radius: ${pill_r}px; padding: 0 ${pad}px; min-height: ${ctl}px; max-height: ${ctl}px; font-weight: 500; }
@@ -31,12 +31,12 @@ QPushButton:hover { background: $hover_bg; border-color: $border_hot; }
 QPushButton:pressed { background: $select_bg; }
 QPushButton:disabled { color: $text_faint; border-color: $border; }
 QPushButton:focus { border-color: $accent; }
-QPushButton[variant="primary"] { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 $accent_hover, stop:1 $accent); color: $accent_text; border: 1px solid $accent_hover; font-weight: 600; }
-QPushButton[variant="primary"]:hover { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #ffffff, stop:1 $accent_hover); border-color: #ffffff; }
-QPushButton[variant="primary"]:pressed { background: $accent_press; }
+QPushButton[variant="primary"] { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 $action_hover, stop:1 $action); color: $action_text; border: 1px solid $action_hover; font-weight: 600; }
+QPushButton[variant="primary"]:hover { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #ffffff, stop:1 $action_hover); border-color: #ffffff; }
+QPushButton[variant="primary"]:pressed { background: $action_press; }
 QPushButton[variant="primary"]:disabled { background: $hover_bg; color: $text_faint; border-color: $border; }
 QPushButton[variant="danger"] { color: $danger; }
-QPushButton[variant="danger"]:hover { background: rgba(255,107,107,0.14); border-color: $danger; }
+QPushButton[variant="danger"]:hover { background: $hover_bg; border-color: $danger; }
 QPushButton[variant="flat"] { background: transparent; border-color: transparent; color: $text_dim; }
 QPushButton[variant="flat"]:hover { background: $hover_bg; color: $text; border-color: transparent; }
 QPushButton[variant="icon"] { background: transparent; border: 1px solid transparent; border-radius: ${icon_r}px; padding: 0; min-width: ${ctl_s}px; max-width: ${ctl_s}px; min-height: ${ctl_s}px; max-height: ${ctl_s}px; }
@@ -65,7 +65,7 @@ QProgressBar[tone="dim"]::chunk { background: $text_faint; }
 
 QSlider::groove:horizontal { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.14); }
 QSlider::sub-page:horizontal { height: 4px; border-radius: 2px; background: $accent; }
-QSlider::handle:horizontal { width: 16px; height: 16px; margin: -6px 0; border-radius: 8px; background: #ffffff; border: 1px solid $accent; }
+QSlider::handle:horizontal { width: 16px; height: 16px; margin: -6px 0; border-radius: 8px; background: $text; border: 1px solid $accent; }
 QSlider::handle:horizontal:hover { background: $accent_hover; }
 
 QScrollArea { background: transparent; border: none; }
@@ -74,6 +74,12 @@ QScrollBar::handle:vertical { background: rgba(255,255,255,0.16); border-radius:
 QScrollBar::handle:vertical:hover { background: rgba(255,255,255,0.30); }
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: none; border: none; height: 0; width: 0; }
 QScrollBar:horizontal { height: 0; }
+
+QDialog { background: $menu_bg; }
+QAbstractSpinBox { background: $field_bg; border: 1px solid $field_border; border-radius: 8px; padding: 2px 6px; min-height: ${ctl_s}px; selection-background-color: $accent; selection-color: $accent_text; }
+QAbstractSpinBox:focus { border-color: $accent; }
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { width: 0; border: none; }
+QColorDialog QLabel { color: $text_dim; }
 
 QMenu { background: $menu_bg; border: 1px solid $border_hot; border-radius: 10px; padding: 6px; }
 QMenu::item { padding: 7px 18px; border-radius: 7px; }

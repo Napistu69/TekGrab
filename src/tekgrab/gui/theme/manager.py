@@ -4,10 +4,11 @@ from __future__ import annotations
 import re
 
 from PySide6.QtCore import QObject, Signal
-from PySide6.QtGui import QColor, QFont
+from PySide6.QtGui import QColor, QFont, QGuiApplication
 from PySide6.QtWidgets import QApplication
 
 from . import fonts
+from .custom import build_theme
 from .palette import Appearance, Theme
 from .qss import build_qss
 
@@ -33,17 +34,50 @@ class ThemeManager(QObject):
     def __init__(self, appearance: Appearance | None = None):
         super().__init__()
         self.appearance = appearance or Appearance()
+        self._cache_key = None
+        self._cache = None
+
+    def _effective(self):
+        ap = self.appearance
+        key = (ap.theme, tuple(sorted(ap.overrides().items())))
+        if key != self._cache_key:
+            self._cache = build_theme(ap.theme, ap.overrides())
+            self._cache_key = key
+        return self._cache
 
     @property
     def theme(self) -> Theme:
-        return self.appearance.palette
+        """The theme in use: the chosen preset with any custom colours applied."""
+        return self._effective()[0]
+
+    @property
+    def notes(self) -> list[str]:
+        """Plain-language warnings about the custom colours (doctrine band, low contrast, adjustments)."""
+        return list(self._effective()[1])
+
+    def preview_theme(self, theme_key: str, overrides: dict) -> tuple[Theme, list[str]]:
+        return build_theme(theme_key, overrides)
+
+    @property
+    def family(self) -> str:
+        return self.appearance.font_family or fonts.ui_family()
+
+    @property
+    def scale_multiplier(self) -> float:
+        """UI scale: Auto leaves Qt's own display scaling alone. A fixed percentage is absolute, like the other tools."""
+        pct = self.appearance.ui_scale
+        if not pct:
+            return 1.0
+        screen = QGuiApplication.primaryScreen()
+        dpr = screen.devicePixelRatio() if screen else 1.0
+        return (pct / 100.0) / max(0.5, dpr)
 
     @property
     def base_px(self) -> int:
-        return self.appearance.base_px
+        return max(8, round(self.appearance.base_px * self.scale_multiplier))
 
     def ui_font(self, scale: float = 1.0, weight: int | None = None) -> QFont:
-        f = QFont(fonts.ui_family())
+        f = QFont(self.family)
         f.setPixelSize(max(8, round(self.base_px * scale)))
         if weight is not None:
             f.setWeight(QFont.Weight(weight))
@@ -58,7 +92,7 @@ class ThemeManager(QObject):
         app = app or QApplication.instance()
         if app is not None:
             app.setFont(self.ui_font())
-            app.setStyleSheet(build_qss(self.theme, self.base_px, fonts.ui_family(), fonts.mono_family()))
+            app.setStyleSheet(build_qss(self.theme, self.base_px, self.family, fonts.mono_family()))
         self.changed.emit()
 
     def set_appearance(self, **changes) -> None:

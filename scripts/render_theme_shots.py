@@ -18,11 +18,12 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--scale", type=float, default=1.0)
 ap.add_argument("--size", default="1920x1080")
 ap.add_argument("--out", default="shots")
-ap.add_argument("--themes", default="charcoal,teal")
+ap.add_argument("--themes", default="tektribe,emerald,forest,void,contrast,teal,charcoal")
 ap.add_argument("--pages", default="download,settings,about,queue,history")
-ap.add_argument("--font", default="medium")
+ap.add_argument("--font", default="10")
 ap.add_argument("--no-bg", action="store_true")
 ap.add_argument("--suffix", default="")
+ap.add_argument("--custom", default="", help="e.g. accent=#E5573B,bg=#120807,action=#F2B544,text=#FFF1E0")
 ns = ap.parse_args()
 
 os.environ["QT_SCALE_FACTOR"] = str(ns.scale)
@@ -52,7 +53,8 @@ out.mkdir(parents=True, exist_ok=True)
 tag = "1x" if ns.scale == 1 else f"{int(ns.scale * 100)}pct"
 win = None
 for theme in ns.themes.split(","):
-    manager().appearance = Appearance(theme=theme, font_size=ns.font, background=not ns.no_bg)
+    custom = {f"custom_{k}": v for k, v in (kv.split("=") for kv in ns.custom.split(",") if kv)}
+    manager().appearance = Appearance(theme=theme, font_size=int(ns.font), background=not ns.no_bg, **custom)
     manager().apply()
     if win is not None:
         win.close()

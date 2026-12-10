@@ -22,3 +22,7 @@ def ui_family() -> str:
 
 def mono_family() -> str:
     return _first_installed(MONO_FAMILIES, "monospace")
+
+
+def installed_families() -> list[str]:
+    return sorted({n for n in QFontDatabase.families() if not n.startswith("@")}, key=str.lower)

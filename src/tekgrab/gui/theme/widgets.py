@@ -53,7 +53,7 @@ def _button_colour(btn: QPushButton) -> QColor:
     if not btn.isEnabled():
         return css_color(t.text_faint)
     if v == "primary":
-        return QColor(t.accent_text)
+        return QColor(t.action_text)
     if v == "danger":
         return QColor(t.danger)
     if v == "flat" and not btn.underMouse():
@@ -228,7 +228,8 @@ class GlassPanel(QFrame):
         else:  # card: darker frosted base, then a light wash
             p.fillPath(path, css_color(t.panel_tint, 0.50))
             if t.glow_always:
-                p.fillPath(path, QColor(72, 214, 200, 22 if not self._hot else 34))
+                wash = css_color(t.border_hot)
+                p.fillPath(path, QColor(wash.red(), wash.green(), wash.blue(), 20 if not self._hot else 32))
             else:
                 p.fillPath(path, QColor(255, 255, 255, 12 if not self._hot else 20))
 
@@ -276,9 +277,9 @@ class GlassPanel(QFrame):
 
         if self.underline:
             ug = QLinearGradient(rect.left() + r, 0, rect.right() - r, 0)
-            ug.setColorAt(0, QColor("#3be39a"))
-            ug.setColorAt(0.55, QColor(t.accent))
-            ug.setColorAt(1, QColor("#ff6b6b"))
+            ug.setColorAt(0, QColor(t.underline[0]))
+            ug.setColorAt(0.55, QColor(t.underline[1]))
+            ug.setColorAt(1, QColor(t.underline[2]))
             p.setPen(QPen(QBrush(ug), 2, Qt.SolidLine, Qt.RoundCap))
             y = rect.bottom() - 0.5
             p.drawLine(QPointF(rect.left() + r * 0.9, y), QPointF(rect.right() - r * 0.9, y))
@@ -303,7 +304,7 @@ class ThumbWidget(QWidget):
         p.setClipPath(path)
         g = QLinearGradient(r.topLeft(), r.bottomRight())
         g.setColorAt(0, QColor.fromHsl(self.hue % 360, 150, 92))
-        g.setColorAt(1, QColor.fromHsl((self.hue + 50) % 360, 130, 40))
+        g.setColorAt(1, QColor.fromHsl((self.hue - 20) % 360, 130, 40))
         p.fillRect(r, QBrush(g))
         rg = QRadialGradient(QPointF(r.width() * 0.3, r.height() * 0.2), r.width() * 0.7)
         rg.setColorAt(0, QColor(255, 255, 255, 70))
@@ -624,13 +625,13 @@ class AppMark(QWidget):
         p.setRenderHints(QPainter.Antialiasing)
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         g = QLinearGradient(r.topLeft(), r.bottomRight())
-        g.setColorAt(0, QColor(t.accent_hover))
-        g.setColorAt(1, QColor(t.ribbon[1]))
+        g.setColorAt(0, QColor(t.action_hover))
+        g.setColorAt(1, QColor(t.accent))
         p.setBrush(QBrush(g))
         p.setPen(Qt.NoPen)
         p.drawRoundedRect(r, r.width() * 0.28, r.width() * 0.28)
         draw_icon(p, "download", r.adjusted(r.width() * 0.17, r.width() * 0.17, -r.width() * 0.17, -r.width() * 0.17),
-                  QColor(t.accent_text), 2.3)
+                  QColor(t.action_text), 2.3)
         p.end()
 
 

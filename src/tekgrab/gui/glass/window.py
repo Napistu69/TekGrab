@@ -34,12 +34,12 @@ class Avatar(QWidget):
         p.setRenderHints(QPainter.Antialiasing)
         r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
         g = QLinearGradient(r.topLeft(), r.bottomRight())
-        g.setColorAt(0, QColor(t.accent_hover))
-        g.setColorAt(1, QColor(t.ribbon[1]))
+        g.setColorAt(0, QColor(t.action_hover))
+        g.setColorAt(1, QColor(t.accent))
         p.setBrush(g)
         p.setPen(QPen(QColor(255, 255, 255, 60), 1))
         p.drawEllipse(r)
-        p.setPen(QColor(t.accent_text))
+        p.setPen(QColor(t.action_text))
         p.setFont(mgr().ui_font(1.0, 700))
         p.drawText(r, Qt.AlignCenter, self.letter)
         p.end()
@@ -218,6 +218,7 @@ class GlassWindow(QWidget):
         m = manager()
         reopen = self._settings_open
         section = getattr(self.settings_panel, "current", "appearance")
+        scroll = self.settings_panel.pages[section].verticalScrollBar().value() if section in self.settings_panel.pages else 0
         m.apply()
         self._teardown()
         if frame_changed:
@@ -227,6 +228,7 @@ class GlassWindow(QWidget):
         self.ensure_backdrop()
         if reopen:
             self.open_settings(section)
+            QTimer.singleShot(0, lambda: self.settings_panel.pages[section].verticalScrollBar().setValue(scroll))
         self.update()
 
     # ---- navigation -----------------------------------------------------------

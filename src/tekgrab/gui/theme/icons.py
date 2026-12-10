@@ -180,6 +180,11 @@ def _grid(p):
             _rrect(p, x, y, 7, 7, 1.8)
 
 
+def _plus(p):
+    _line(p, 12, 5.5, 12, 18.5)
+    _line(p, 5.5, 12, 18.5, 12)
+
+
 def _min(p):
     _line(p, 6, 12.5, 18, 12.5)
 
@@ -213,7 +218,7 @@ ICONS = {
     "folder": _folder, "pause": _pause, "play": _play, "close": _close, "check": _check, "chevron_down": _chev_down,
     "chevron_right": _chev_right, "search": _search, "retry": _retry, "trash": _trash, "bolt": _bolt,
     "palette": _palette, "sliders": _sliders, "network": _network, "film": _film, "music": _music, "link": _link,
-    "user": _user, "grid": _grid, "min": _min, "max": _max, "restore": _restore, "star": _heart,
+    "user": _user, "grid": _grid, "min": _min, "plus": _plus, "max": _max, "restore": _restore, "star": _heart,
 }
 
 
