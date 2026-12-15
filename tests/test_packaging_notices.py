@@ -172,10 +172,14 @@ def test_pc_build_script_mirrors_ci():
     ps1 = (root / "packaging" / "build_windows.ps1").read_text(encoding="utf-8")
     ci = (root / ".github" / "workflows" / "build-windows.yml").read_text(encoding="utf-8")
     for needle in ("scripts\\fetch_deps.py", "packaging\\tekgrab.spec", "--smoke-gui", "mutagen", "LGPL-3.0.txt",
-                   "deno.exe", "Compress-Archive", "Get-FileHash"):
+                   "deno.exe", "make_release.ps1"):
         assert needle in ps1, needle
-    for needle in ("scripts/fetch_deps.py", "packaging/tekgrab.spec", "--smoke-gui", "deno.exe", "Get-FileHash"):
+    for needle in ("scripts/fetch_deps.py", "packaging/tekgrab.spec", "--smoke-gui", "deno.exe", "packaging/make_release.ps1"):
         assert needle in ci, needle
+    # the installer, portable zip and SHA256SUMS.txt are made by one shared script for both the PC build and CI
+    make = (root / "packaging" / "make_release.ps1").read_text(encoding="utf-8")
+    for needle in ("Compress-Archive", "Get-FileHash", "SHA256SUMS.txt", "tekgrab.iss"):
+        assert needle in make, needle
     assert '"3.12"' in ci and "py -3.12" in ps1                              # same Python as CI
     launch = (root / "packaging" / "launch.py").read_text(encoding="utf-8")
     assert "from tekgrab.__main__ import main" in launch                     # exe -> __main__ -> gui.app -> glass window
