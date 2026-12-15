@@ -19,13 +19,14 @@ video, playlist or channel, choose video or audio-only and the quality, and it d
 free and open source (MIT licence).
 
 **Install on Windows**
-1. Download the Windows zip (`TekGrab-<version>-win64.zip`) from the TekGrab page on GitHub:
-   https://github.com/Napistu69/TekGrab (under *Releases*, once the first release is published).
-2. Right-click the zip and choose **Extract All…**. Pick a folder you'll remember, for example
-   inside your Downloads folder.
-3. Open that folder and double-click **TekGrab.exe**. Nothing else needs installing: the video
-   tools it uses are already inside the folder. Keep the folder together, because TekGrab needs the
-   files next to it.
+**Windows, two ways** (on the [Releases page](https://github.com/Napistu69/TekGrab/releases), from the next release on):
+- **Installer (recommended):** `TekGrab-<version>-win64-setup.exe`. Installs for you only, no admin rights needed. A newer
+  version installs over the old one in the same place, so your Start-menu and desktop shortcuts keep working.
+- **Portable:** `TekGrab-<version>-win64-portable.zip`. Unzip it anywhere and double-click **`TekGrab.exe`** in the `TekGrab`
+  folder. Keep the folder together. The video tools it uses are already inside it.
+- **`SHA256SUMS.txt`** lists the checksum of both files, so you can check a download is complete and unchanged.
+
+(TekGrab 0.1.0 shipped only as `TekGrab-0.1.0-win64.zip`.)
 
 *If Windows shows a blue "Windows protected your PC" message:* this happens with new programs that
 aren't code-signed yet. If you downloaded the zip from the official GitHub page, click
@@ -98,15 +99,16 @@ JavaScript runtime (Deno is bundled on Windows; otherwise deno/node/bun on PATH)
 
 ## Build the Windows zip
 One command on a Windows PC with Python 3.12 (same steps as CI: venv, pinned ffmpeg + Deno, tests,
-PyInstaller, smoke test, zip, SHA-256):
+PyInstaller, smoke test, installer, portable zip, SHA256SUMS.txt):
 ```powershell
 powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
-# -> dist\TekGrab\TekGrab.exe, dist\TekGrab-<version>-win64.zip and .zip.sha256
+# -> release\TekGrab-<version>-win64-setup.exe, TekGrab-<version>-win64-portable.zip, SHA256SUMS.txt
+# (the installer needs Inno Setup 6 or 7; add -SkipInstaller for the zip only)
 ```
 Both the LGPL ffmpeg (BtbN `autobuild-2026-12-07-13-42`) and Deno (`v2.9.9`) are pinned with SHA-256
 checksums in `src/tekgrab/fetchers.py`.
 The GitHub Actions workflow `.github/workflows/build-windows.yml` does the same on `windows-latest`
-and uploads `TekGrab-<version>-win64.zip` (+ `.sha256`) as a build artifact.
+and uploads the installer, portable zip and `SHA256SUMS.txt` as a build artifact (never as a release).
 
 ## Tests
 `python -m pytest` runs unit tests (format selection, remux/re-encode tables, ffmpeg command
