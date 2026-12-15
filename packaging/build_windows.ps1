@@ -13,11 +13,14 @@ Downloads (all checksum-checked or pinned):
     * Python packages from PyPI into .venv-build\ (PySide6-Essentials, yt-dlp, PyInstaller, pytest, ...)
     * LGPL ffmpeg, pinned BtbN build (~83 MB zip)   -> vendor\ffmpeg\
     * Deno, pinned release with SHA-256 (~44 MB zip) -> vendor\deno\
-Makes: dist\TekGrab\TekGrab.exe, dist\TekGrab-<version>-win64.zip and its .sha256 file.
+Makes: dist\TekGrab\TekGrab.exe, and in release\ the Windows Installer (TekGrab-<version>-win64-setup.exe), the
+portable zip (TekGrab-<version>-win64-portable.zip) and SHA256SUMS.txt. The installer needs Inno Setup 6 (free,
+open source); -SkipInstaller makes only the zip.
 Touches nothing outside this folder except pip's download cache.
 #>
 param(
     [switch]$SkipTests,
+    [switch]$SkipInstaller,
     [string]$Python = "py -3.12"
 )
 $ErrorActionPreference = "Stop"
@@ -68,15 +71,12 @@ $p = Start-Process -FilePath dist\TekGrab\TekGrab.exe -ArgumentList "--smoke-gui
 if ($p.ExitCode -ne 0) { throw "GUI smoke test failed (exit $($p.ExitCode))" }
 Write-Host "GUI smoke test passed"
 
-Step "6/7  Zip"
-$v = & $py -c "import sys; sys.path.insert(0,'src'); from tekgrab.branding import APP_NAME, APP_VERSION; print(f'{APP_NAME}-{APP_VERSION}-win64')"
+Step "6/7  Installer, portable zip and SHA256SUMS.txt"
+$v = (& $py -c "import sys; sys.path.insert(0,'src'); from tekgrab.branding import APP_VERSION; print(APP_VERSION)").Trim()
 Copy-Item README.md, LICENSE, THIRD_PARTY_NOTICES.md dist\TekGrab\ -Force
 if (Test-Path dist\TekGrab\licenses) { Remove-Item -Recurse -Force dist\TekGrab\licenses }
 Copy-Item -Recurse licenses dist\TekGrab\licenses
-if (Test-Path "dist\$v.zip") { Remove-Item "dist\$v.zip" }
-Compress-Archive -Path dist\TekGrab\* -DestinationPath "dist\$v.zip"
+& "$PSScriptRoot\make_release.ps1" -AppDir dist\TekGrab -Version $v -OutDir release -SkipInstaller:$SkipInstaller
 
-Step "7/7  SHA-256"
-(Get-FileHash "dist\$v.zip" -Algorithm SHA256).Hash + "  $v.zip" | Out-File "dist\$v.zip.sha256" -Encoding ascii
-Get-Content "dist\$v.zip.sha256"
-Write-Host "`nDone: dist\$v.zip  (unzip anywhere and run TekGrab.exe)" -ForegroundColor Green
+Step "7/7  Done"
+Write-Host "`nDone: release\  (installer, portable zip, SHA256SUMS.txt)" -ForegroundColor Green

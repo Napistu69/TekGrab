@@ -2,7 +2,13 @@
 
 All notable changes to TekGrab. Versions follow semantic versioning (major.minor.patch).
 
-## 0.1.0 (not yet released)
+## Unreleased (proposed 0.2.0)
+- Default theme is now called simply "Ember" (old "TekTribe Ember" settings still load as Ember).
+- New "Jungle" theme: text #FFFFFF, accent #005500, background #00AA00, buttons #00FF7F.
+- Every release now ships a Windows Installer (updates in place, keeps shortcuts), a portable zip and SHA256SUMS.txt.
+- In-app GitHub link, update check and README point at the current repository, Napistu69/TekGrab.
+
+## 0.1.0 (2026-12-10)
 * First version: paste a link (video, playlist or channel), pick video or audio-only, quality and
   format, and download through a queue with pause, resume, cancel and retry.
 * Video: MP4, MKV, WebM (144p to 8K). Audio: MP3, M4A, AAC, Opus, OGG, FLAC, WAV, with a bitrate picker.

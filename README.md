@@ -42,7 +42,7 @@ aren't code-signed yet. If you downloaded the zip from the official GitHub page,
 5. Click **Open folder** to find your files. They go to `Downloads\TekGrab` unless you change the
    folder in **Settings → General**.
 
-**Looks.** Settings → Appearance has 7 colour themes (TekTribe Ember is the default), your own text,
+**Looks.** Settings → Appearance has 8 colour themes (Ember is the default; Jungle is the deep forest-green one), your own text,
 accent, background and button colours, font and size, UI scale for 4K screens, and a choice between the
 slim glass title bar and the normal Windows one.
 

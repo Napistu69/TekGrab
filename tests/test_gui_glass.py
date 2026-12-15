@@ -38,10 +38,10 @@ def pump(app, secs=0.15):
         time.sleep(0.005)
 
 
-def test_theme_list_and_default_is_tektribe():
-    assert list(THEMES) == ["tektribe", "emerald", "forest", "void", "contrast", "teal", "charcoal"]
-    assert DEFAULT_THEME == "tektribe" and Appearance().theme == "tektribe"
-    assert THEMES["tektribe"].label == "TekTribe Ember"
+def test_theme_list_and_default_is_ember():
+    assert list(THEMES) == ["ember", "jungle", "emerald", "forest", "void", "contrast", "teal", "charcoal"]
+    assert DEFAULT_THEME == "ember" and Appearance().theme == "ember"
+    assert THEMES["ember"].label == "Ember"
     assert THEMES["teal"].label == "Teal Glass" and THEMES["charcoal"].label == "Charcoal Glass"
 
 
@@ -72,7 +72,7 @@ def test_only_charcoal_is_flagged_outside_the_doctrine():
 
 
 def test_tektribe_default_accents_are_in_the_sol_band():
-    t = THEMES["tektribe"]
+    t = THEMES["ember"]
     for h in (t.accent, t.action, t.ribbon[0], t.ribbon[1], t.underline[0], t.underline[1], t.underline[2], t.danger):
         hue = hls(h)[0]
         assert hue <= 55 or hue >= 345, (h, hue)      # red / orange / amber / gold
@@ -178,7 +178,7 @@ def test_appearance_file_ignores_bad_values(tmp_path):
     f.write_text('{"theme": "neon", "font_size": 99, "ui_scale": 20, "dim": 500, "background": "yes", "native_frame": true,'
                  ' "custom_accent": "nope", "custom_text": "ffffff"}')
     a = Appearance.load(f)
-    assert (a.theme, a.font_size, a.ui_scale, a.dim, a.background, a.native_frame) == ("tektribe", 28, 100, 100, True, True)
+    assert (a.theme, a.font_size, a.ui_scale, a.dim, a.background, a.native_frame) == ("ember", 28, 100, 100, True, True)
     assert (a.custom_accent, a.custom_text) == ("", "#FFFFFF")
     a.theme = "teal"
     a.save(f)
@@ -216,9 +216,9 @@ def test_no_custom_colours_means_the_preset_exactly():
 
 
 def test_custom_colours_change_the_theme_and_the_gradient_follows_them():
-    th, _ = build_theme("tektribe", {"accent": "#E5573B", "action": "#F2B544", "bg": "#120807"})
+    th, _ = build_theme("ember", {"accent": "#E5573B", "action": "#F2B544", "bg": "#120807"})
     assert th.accent == "#E5573B" and th.action == "#F2B544" and th.base == "#120807"
-    assert th.glows != THEMES["tektribe"].glows
+    assert th.glows != THEMES["ember"].glows
     glow_hue = hls(th.glows[0][3])[0]
     accent_hue = hls("#E5573B")[0]
     assert min(abs(glow_hue - accent_hue), 360 - abs(glow_hue - accent_hue)) < 25
@@ -227,7 +227,7 @@ def test_custom_colours_change_the_theme_and_the_gradient_follows_them():
 
 
 def test_contrast_guard_fixes_unreadable_text_and_says_so():
-    th, notes = build_theme("tektribe", {"text": "#3A3A3A"})
+    th, notes = build_theme("ember", {"text": "#3A3A3A"})
     assert th.text != "#3A3A3A"
     assert any("Text colour" in n and "hard to read" in n for n in notes)
     assert contrast_issues(th) == []
@@ -235,7 +235,7 @@ def test_contrast_guard_fixes_unreadable_text_and_says_so():
 
 
 def test_light_background_is_darkened_for_glass():
-    th, notes = build_theme("tektribe", {"bg": "#F0F0F0"})
+    th, notes = build_theme("ember", {"bg": "#F0F0F0"})
     assert luminance(th.base) <= 0.06
     assert any("dark background" in n for n in notes)
     assert contrast_issues(th) == []
@@ -243,20 +243,20 @@ def test_light_background_is_darkened_for_glass():
 
 @pytest.mark.parametrize("colour", ["#8A2BE2", "#FF00FF", "#00D9FF"])
 def test_corruption_band_colours_get_a_doctrine_warning(colour):
-    _, notes = build_theme("tektribe", {"accent": colour})
+    _, notes = build_theme("ember", {"accent": colour})
     assert any("Color Doctrine" in n for n in notes)
 
 
 def test_sol_band_colours_get_no_doctrine_warning():
     for colour in ("#D9A441", "#E08A2E", "#E5573B", "#C0392B", "#FFB000"):
-        _, notes = build_theme("tektribe", {"accent": colour, "action": colour})
+        _, notes = build_theme("ember", {"accent": colour, "action": colour})
         assert not any("Color Doctrine" in n for n in notes), colour
 
 
 @pytest.mark.parametrize("ov", [{"accent": "#FFD23F"}, {"bg": "#101010", "text": "#DDDDDD"}, {"action": "#CC2200", "bg": "#0A1A12"},
                                 {"accent": "#101010"}, {"text": "#FFFFFF", "bg": "#2A2A2A", "accent": "#E08A2E"}])
 def test_any_custom_palette_ends_up_readable(ov):
-    th, _ = build_theme("tektribe", ov)
+    th, _ = build_theme("ember", ov)
     assert contrast_issues(th) == []
 
 
@@ -282,18 +282,18 @@ def test_settings_panel_colour_controls_apply_save_and_reset(app, fresh_manager)
     pump(app, 0.4)
     assert not fresh_manager.appearance.has_custom_colours()
     assert not Appearance.load(manager().path).has_custom_colours()
-    assert fresh_manager.theme is THEMES["tektribe"]
+    assert fresh_manager.theme is THEMES["ember"]
     win.close()
 
 
-def test_default_window_is_tektribe_and_paints_warm(app, fresh_manager):
+def test_default_window_is_ember_and_paints_warm(app, fresh_manager):
     from tekgrab.gui.window import TekGrabWindow as GlassWindow
     win = GlassWindow(startup_checks=False)
     win.resize(1200, 760)
     win.show()
     pump(app)
     win.ensure_backdrop()
-    assert fresh_manager.appearance.theme == "tektribe"
+    assert fresh_manager.appearance.theme == "ember"
     img = win.backdrop.sharp.toImage()
     r = g = b = n = 0
     for x in range(0, img.width(), 40):

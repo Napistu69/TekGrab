@@ -8,7 +8,7 @@ copy the folder into the other tool (for example `text_viewer/gui/theme/`) and k
 
 | File | What it does |
 |---|---|
-| `palette.py` | The 7 themes (TekTribe Ember is the default; Charcoal Glass is marked `*` as outside the Colour Doctrine) and `Appearance`, the saved look choices (theme, picture, dimming, font, size, UI scale, window frame, Mica, 4 custom colours). No Qt. |
+| `palette.py` | The 8 themes (Ember is the default, then Jungle; Charcoal Glass is marked `*` as outside the Colour Doctrine) and `Appearance`, the saved look choices (theme, picture, dimming, font, size, UI scale, window frame, Mica, 4 custom colours). No Qt. |
 | `colour.py`, `custom.py` | Colour maths, the contrast guard and doctrine warnings, and building a theme from custom colours. No Qt. |
 | `manager.py` | `install(settings_dir)` loads `<settings_dir>/appearance.json` and applies the look. `manager()` gives the current theme and fonts. |
 | `qss.py`, `fonts.py`, `icons.py` | Style sheet, Segoe UI / mono font choice, line icons drawn in code. |
