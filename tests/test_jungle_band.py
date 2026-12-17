@@ -18,6 +18,7 @@ from PySide6.QtGui import QTextDocument  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton  # noqa: E402
 
 from tekgrab.gui.theme import THEMES, Appearance, ThemeManager, set_manager  # noqa: E402
+from tekgrab.gui.theme import band  # noqa: E402
 from tekgrab.gui.theme.band import BAND_ALPHA, band_surface, needs_band  # noqa: E402
 from tekgrab.gui.theme.colour import contrast, luminance  # noqa: E402
 
@@ -174,14 +175,29 @@ def test_text_on_the_bright_background_is_drawn_on_the_band(app, empty_history):
     assert bad == [], bad
 
 
-def test_ember_is_not_changed_by_the_band(app, empty_history):
+def _page_grabs(w, app):
+    out = {}
+    for page in ("download", "queue", "history"):
+        w.navigate(page)
+        pump(app, 0.3)
+        out[page] = w.grab().toImage()
+    return out
+
+
+def test_ember_is_not_changed_by_the_band(app, empty_history, monkeypatch):
+    """Ember looks exactly as it would with the band code switched off, pixel for pixel.
+
+    (Comparing the colour inside a text box with the colour beside it does not work for Ember: its background
+    runs from red-brown through a darker middle to gold, and the segmented control sits to the right of the
+    Queue subtitle, so the two differ even though nothing is painted.)"""
     assert not needs_band(THEMES["ember"])
     w = _window(app, "ember")
-    rows = _band_report(w, app)
+    with_band = _page_grabs(w, app)
+    monkeypatch.setattr(band, "paint_band", lambda *a, **k: None)
+    without_band = _page_grabs(w, app)
     w.close()
-    painted = [f"{n}: behind {_hex(i)}, beside {_hex(b)}" for n, i, b in rows
-               if luminance(_hex(i)) <= BAND_DARKENS_BY * luminance(_hex(b))]
-    assert painted == [], painted
+    changed = [page for page in with_band if with_band[page] != without_band[page]]
+    assert changed == [], f"the band changed Ember on: {changed}"
 
 
 def test_about_links_use_the_theme_accent_not_default_blue(app, isolated_config):
