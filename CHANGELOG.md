@@ -2,6 +2,9 @@
 
 All notable changes to TekGrab. Versions follow semantic versioning (major.minor.patch).
 
+## 0.2.1 (2026-12-17)
+- README: the Installer and portable zip are on the Releases page now (it said "from the next release on").
+
 ## 0.2.0 (2026-12-15)
 - Default theme is now called simply "Ember" (old "TekTribe Ember" settings still load as Ember).
 - New "Jungle" theme: text #FFFFFF, accent #55FF00, background #00AA00, buttons #00FF7F.

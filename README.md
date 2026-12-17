@@ -19,7 +19,7 @@ video, playlist or channel, choose video or audio-only and the quality, and it d
 free and open source (MIT licence).
 
 **Install on Windows**
-**Windows, two ways** (on the [Releases page](https://github.com/Napistu69/TekGrab/releases), from the next release on):
+**Windows, two ways** (on the [Releases page](https://github.com/Napistu69/TekGrab/releases)):
 - **Installer (recommended):** `TekGrab-<version>-win64-setup.exe`. Installs for you only, no admin rights needed. A newer
   version installs over the old one in the same place, so your Start-menu and desktop shortcuts keep working.
 - **Portable:** `TekGrab-<version>-win64-portable.zip`. Unzip it anywhere and double-click **`TekGrab.exe`** in the `TekGrab`
