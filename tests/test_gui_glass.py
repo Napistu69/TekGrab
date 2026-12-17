@@ -15,6 +15,7 @@ from tekgrab.gui.theme.colour import contrast, hls, luminance, off_doctrine_hue 
 from tekgrab.gui.theme.palette import FONT_SIZE_MAX, FONT_SIZE_MIN  # noqa: E402
 from tekgrab.gui.theme.qss import build_qss  # noqa: E402
 from tekgrab.gui.theme.manager import manager  # noqa: E402
+from tekgrab.gui.theme.band import band_surface, needs_band  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -80,7 +81,16 @@ def test_tektribe_default_accents_are_in_the_sol_band():
 
 @pytest.mark.parametrize("key", list(THEMES))
 def test_every_built_in_theme_is_readable(key):
-    assert contrast_issues(THEMES[key]) == []
+    t = THEMES[key]
+    issues = contrast_issues(t)
+    if needs_band(t):
+        # Jungle: text straight on the bright background now sits on the soft dark band (Dec 17, 2026), so measure
+        # that surface. The 4.5:1 requirement is unchanged, and test_jungle_band.py checks the band is really drawn.
+        issues = [i for i in issues if not i.startswith("Text on the background")]
+        surface = band_surface(t)
+        if contrast(t.text, surface) < 4.5 - 0.01:
+            issues.append(f"Text on the band: contrast {contrast(t.text, surface):.1f}:1 (wanted 4.5:1)")
+    assert issues == []
 
 
 @pytest.mark.parametrize("key", list(THEMES))

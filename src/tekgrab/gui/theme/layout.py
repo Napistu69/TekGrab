@@ -1,9 +1,12 @@
 """Page layout helpers shared by every glass screen: scroll area, centred column, page header."""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QPainter
+from PySide6.QtWidgets import QPushButton
 from PySide6.QtWidgets import (QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QScrollArea, QVBoxLayout, QWidget)
 
+from .band import PAD_Y, BandLabel, needs_band, paint_band
 from .widgets import label, mgr
 
 
@@ -76,14 +79,28 @@ class HeaderRow(QWidget):
         self._box.setSpacing(px(14))
         col = QVBoxLayout()
         col.setSpacing(2)
-        self._title = label(title, "h1")
-        self._sub = label(sub, "dim", wrap=True)
+        self._title = BandLabel(title)
+        self._title.setProperty("role", "h1")
+        self._title.setProperty("clip_ok", True)
+        self._sub = BandLabel(sub)
+        self._sub.setProperty("role", "dim")
+        self._sub.setWordWrap(True)
         col.addWidget(self._title)
         col.addWidget(self._sub)
         self._box.addLayout(col, 1)
         if right is not None:
             self._box.addWidget(right, 0, Qt.AlignBottom)
         self._stacked = False
+
+    def paintEvent(self, ev):
+        # A flat control on the right (e.g. "Clear history") sits straight on the background too.
+        r = self.right
+        if r is not None and isinstance(r, QPushButton) and r.property("variant") == "flat" and needs_band(mgr().theme):
+            k = mgr().base_px / 14
+            p = QPainter(self)
+            paint_band(p, QRectF(r.geometry()).adjusted(-4 * k, -PAD_Y * k, 4 * k, PAD_Y * k))
+            p.end()
+        super().paintEvent(ev)
 
     def _text_min(self) -> int:
         return max(self._title.minimumSizeHint().width(), self._sub.minimumSizeHint().width())

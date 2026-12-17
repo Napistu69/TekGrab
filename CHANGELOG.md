@@ -4,6 +4,8 @@ All notable changes to TekGrab. Versions follow semantic versioning (major.minor
 
 ## 0.2.1 (2026-12-17)
 - README: the Installer and portable zip are on the Releases page now (it said "from the next release on").
+- Jungle: a soft, rounded dark band now sits behind the text that was straight on the bright green background: the window title, the page headings and the lines under them, the Downloads row and its empty note, the Queue buttons and its empty note, and "Clear history". The Jungle colours are unchanged, and the band only appears where the background is bright, so Ember looks as before.
+- About: the small "GitHub · overseer.ae" links are in the theme's accent colour instead of dark blue, so they are easy to read.
 
 ## 0.2.0 (2026-12-15)
 - Default theme is now called simply "Ember" (old "TekTribe Ember" settings still load as Ember).

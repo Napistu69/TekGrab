@@ -1,7 +1,7 @@
 """Glass-style building blocks: frosted panels, pill controls, sidebar buttons, title bar."""
 from __future__ import annotations
 
-from PySide6.QtCore import (Property, QEasingCurve, QPoint, QPointF, QPropertyAnimation, QRectF, QSize, Qt, Signal)
+from PySide6.QtCore import (QEvent, QObject, Property, QEasingCurve, QPoint, QPointF, QPropertyAnimation, QRectF, QSize, Qt, Signal)
 from PySide6.QtGui import (QBrush, QColor, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient)
 from PySide6.QtWidgets import (QAbstractButton, QComboBox, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy,
                                QStyle, QStyleOptionComboBox, QVBoxLayout, QWidget)
@@ -790,6 +790,26 @@ class AppMark(QWidget):
         p.end()
 
 
+class _TitleBand(QObject):
+    """Soft dark band behind the window title when it sits on a bright background (Jungle)."""
+
+    def __init__(self, bar):
+        super().__init__(bar)
+        self.bar = bar
+        bar.installEventFilter(self)
+
+    def eventFilter(self, obj, ev):
+        if obj is self.bar and ev.type() == QEvent.Paint:
+            from .band import PAD_X, PAD_Y, paint_band
+            k = mgr().base_px / 14
+            t = self.bar.title
+            r = QRectF(t.geometry())
+            p = QPainter(self.bar)
+            paint_band(p, r.adjusted(-PAD_X * k * 0.6, -PAD_Y * k * 0.5, PAD_X * k * 0.6, PAD_Y * k * 0.5))
+            p.end()
+        return False
+
+
 class TitleBar(QWidget):
     """Slim custom title bar: logo + name on the left, minimise / maximise / close on the right. Drag to move."""
 
@@ -813,6 +833,7 @@ class TitleBar(QWidget):
             self.title.setProperty("role", "dim")
         lay.addWidget(self.title)
         lay.addStretch(1)
+        self._band = _TitleBand(self)
         self.btn_min = CaptionButton("min")
         self.btn_max = CaptionButton("max")
         self.btn_close = CaptionButton("close", close=True)

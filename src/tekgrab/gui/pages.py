@@ -2,10 +2,12 @@
 (which rebuilds every widget) loses nothing."""
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+
 from PySide6.QtWidgets import QHBoxLayout, QSizePolicy, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
 
 from .. import humanize, paths, ytdlp_loader
@@ -15,6 +17,8 @@ from ..jobqueue import ACTIVE, FAILED, PAUSED, UNSUPPORTED
 from .cards import EngineCard, JobCard, LiveMonitor, UrlBar, set_chip
 from .theme.flowlayout import FlowLayout
 from .theme.layout import FlowColumns, SideBySide, header, hline, k as scale_k, pad, px, scroll_page
+from .theme.band import BandLabel, band_row
+from .theme.widgets import ShrinkLabel, mgr
 from .theme.brand import AppLogo, SplitTitle
 from .theme.widgets import (AppMark, ElidedLabel, GlassCombo, GlassPanel, SegmentedControl, ThumbWidget, ToggleSwitch,
                             button, ibutton, icon_only, label)
@@ -44,7 +48,9 @@ class JobList(QWidget):
         self.v.setContentsMargins(0, 0, 0, 0)
         self.v.setSpacing(px(10))
         self.cards: dict[int, JobCard] = {}
-        self.empty = label(empty_text, "dim", wrap=True)
+        self.empty = BandLabel(empty_text)
+        self.empty.setProperty("role", "dim")
+        self.empty.setWordWrap(True)      # as the ordinary dim labels do
         self.v.addWidget(self.empty)
         self.sync()
 
@@ -180,7 +186,10 @@ class DownloadPage(QWidget):
         clear.clicked.connect(win.clear_finished)
         qh.addWidget(pause_all)
         qh.addWidget(clear)
-        left.addLayout(qh)
+        qh_host = band_row(QWidget())
+        qh_host.setLayout(qh)
+        qh.setContentsMargins(0, 0, 0, 0)     # same place as when the row sat straight in its page
+        left.addWidget(qh_host)
         self.jobs = JobList(win, empty_text="Nothing downloading yet. Fetch a link, then press Add to queue.")
         left.addWidget(self.jobs)
         left.addStretch(1)
@@ -345,7 +354,10 @@ class QueuePage(QWidget):
             b = button(text, "flat")
             b.clicked.connect(fn)
             row.addWidget(b)
-        root.addLayout(row)
+        row_host = band_row(QWidget())
+        row_host.setLayout(row)
+        row.setContentsMargins(0, 0, 0, 0)     # same place as when the row sat straight in its page
+        root.addWidget(row_host)
         self.jobs = JobList(win, QUEUE_FILTERS[win.queue_filter], "Nothing here.")
         root.addWidget(self.jobs)
         root.addStretch(1)
@@ -390,7 +402,10 @@ class HistoryPage(QWidget):
                 w.setParent(None)
                 w.deleteLater()
         if not self.win.history.entries:
-            self.box.addWidget(label("Nothing here yet. Finished downloads show up here.", "dim"))
+            nothing = BandLabel("Nothing here yet. Finished downloads show up here.")
+            nothing.setProperty("role", "dim")
+            nothing.setWordWrap(True)      # as the ordinary dim labels do
+            self.box.addWidget(nothing)
             return
         for e in self.win.history.entries:
             c = GlassPanel("card", 14)
@@ -431,6 +446,24 @@ def about_html() -> str:
     return (f'{APP_NAME} {APP_VERSION} · MIT licence · no tracking, no account.<br>'
             f'<a href="{URL_GITHUB}">GitHub</a> · <a href="{URL_OVERSEER}">overseer.ae</a><br>'
             "Third-party licences: see THIRD_PARTY_NOTICES.md and the <i>licenses</i> folder next to the program.")
+
+
+class LinkLabel(ShrinkLabel):
+    """The About text with the GitHub and overseer.ae links. The links are drawn in the theme's accent text
+    colour (written into the link itself, and refreshed when the theme changes) instead of Qt's default
+    blue #0000FF, which is hard to read on the dark glass."""
+
+    def __init__(self, text: str, parent=None):
+        super().__init__(parent)
+        self._html = text
+        self.setWordWrap(True)
+        self._apply_link_colour()
+        mgr().changed.connect(self._apply_link_colour)
+
+    def _apply_link_colour(self, *_):
+        colour = mgr().theme.accent_fg
+        self.setText(re.sub(r'<a href="([^"]*)">', lambda m: f'<a href="{m.group(1)}" style="color:{colour}">',
+                            self._html))
 
 
 class AboutPage(QWidget):
@@ -485,7 +518,8 @@ class AboutPage(QWidget):
             holder.setLayout(r)
             v.addWidget(holder)
         v.addSpacing(px(6))
-        self.links = label(about_html().replace("_", "_\u200b"), "dim", wrap=True)   # allow a line break after "_"
+        self.links = LinkLabel(about_html().replace("_", "_\u200b"))   # allow a line break after "_"
+        self.links.setProperty("role", "dim")
         self.links.setTextFormat(Qt.RichText)
         self.links.setOpenExternalLinks(True)
         self.links.setTextInteractionFlags(Qt.TextBrowserInteraction)
