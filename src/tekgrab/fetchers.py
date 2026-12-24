@@ -17,14 +17,14 @@ from .branding import APP_NAME, APP_VERSION
 
 # Pinned to one dated BtbN release so the bundled ffmpeg, its checksum and its source stay findable.
 # (BtbN's "latest" tag is rebuilt daily and its files are replaced.)
-BTBN_RELEASE = "autobuild-2026-12-07-13-42"
+BTBN_RELEASE = "autobuild-2026-12-24-14-01"
 BTBN = f"https://github.com/BtbN/FFmpeg-Builds/releases/download/{BTBN_RELEASE}"
 BTBN_RELEASE_PAGE = f"https://github.com/BtbN/FFmpeg-Builds/releases/tag/{BTBN_RELEASE}"
 FFMPEG_BRANCH = "n9.1"        # stable release branch
-FFMPEG_BUILD = "n9.1-12-g79619c55e3"  # exact FFmpeg revision in that dated release
+FFMPEG_BUILD = "n9.1-58-gdc3fa0e87b"  # exact FFmpeg revision in that dated release
 FFMPEG_SHA256 = {
-    "lgpl": "0a815b30835695c08bdcc280ae288378d636f3d42f1421521ce74df3ce9e0a4c",
-    "gpl": "e4ef450ba028007f3d688ebe7af327ba60d2e9904519a33654e811f3e00fc27a",
+    "lgpl": "ef7f4a6d1a268cdff484d0d92d44746401b04aa2bfa6d3da08fd56f84417b9e5",
+    "gpl": "590a5ed3a7ce224f96afeb0732ceff800e0e2f5beb889d912efb1756d44fe94f",
 }
 # Deno pinned to one release with its checksum, like ffmpeg, so every build bundles the same file.
 DENO_VERSION = "v2.9.9"
