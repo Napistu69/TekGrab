@@ -105,7 +105,7 @@ powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
 # -> release\TekGrab-<version>-win64-setup.exe, TekGrab-<version>-win64-portable.zip, SHA256SUMS.txt
 # (the installer needs Inno Setup 6 or 7; add -SkipInstaller for the zip only)
 ```
-Both the LGPL ffmpeg (BtbN `autobuild-2026-12-07-13-42`) and Deno (`v2.9.9`) are pinned with SHA-256
+Both the LGPL ffmpeg (BtbN `autobuild-2026-12-24-14-01`) and Deno (`v2.9.9`) are pinned with SHA-256
 checksums in `src/tekgrab/fetchers.py`.
 The GitHub Actions workflow `.github/workflows/build-windows.yml` does the same on `windows-latest`
 and uploads the installer, portable zip and `SHA256SUMS.txt` as a build artifact (never as a release).

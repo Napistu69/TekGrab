@@ -41,9 +41,9 @@ def test_update_is_noop_when_current(monkeypatch):
 
 
 def test_ffmpeg_asset_names():
-    assert fetchers.ffmpeg_asset("lgpl") == "ffmpeg-n9.1-12-g79619c55e3-win64-lgpl-shared-9.1.zip"
-    assert fetchers.ffmpeg_asset("gpl") == "ffmpeg-n9.1-12-g79619c55e3-win64-gpl-shared-9.1.zip"
-    assert fetchers.ffmpeg_asset("lgpl", shared=False) == "ffmpeg-n9.1-12-g79619c55e3-win64-lgpl-9.1.zip"
+    assert fetchers.ffmpeg_asset("lgpl") == "ffmpeg-n9.1-58-gdc3fa0e87b-win64-lgpl-shared-9.1.zip"
+    assert fetchers.ffmpeg_asset("gpl") == "ffmpeg-n9.1-58-gdc3fa0e87b-win64-gpl-shared-9.1.zip"
+    assert fetchers.ffmpeg_asset("lgpl", shared=False) == "ffmpeg-n9.1-58-gdc3fa0e87b-win64-lgpl-9.1.zip"
     with pytest.raises(ValueError):
         fetchers.ffmpeg_asset("nonfree")
 

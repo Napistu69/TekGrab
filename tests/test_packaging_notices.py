@@ -68,10 +68,10 @@ def test_notices_are_correct():
 def test_ffmpeg_download_is_pinned_to_dated_release():
     assert fetchers.BTBN_RELEASE.startswith("autobuild-")
     assert "/latest" not in fetchers.BTBN
-    assert fetchers.ffmpeg_asset("lgpl") == "ffmpeg-n9.1-12-g79619c55e3-win64-lgpl-shared-9.1.zip"
-    assert fetchers.ffmpeg_asset("gpl") == "ffmpeg-n9.1-12-g79619c55e3-win64-gpl-shared-9.1.zip"
-    assert fetchers.FFMPEG_SHA256["lgpl"] == "0a815b30835695c08bdcc280ae288378d636f3d42f1421521ce74df3ce9e0a4c"
-    assert fetchers.FFMPEG_SHA256["gpl"] == "e4ef450ba028007f3d688ebe7af327ba60d2e9904519a33654e811f3e00fc27a"
+    assert fetchers.ffmpeg_asset("lgpl") == "ffmpeg-n9.1-58-gdc3fa0e87b-win64-lgpl-shared-9.1.zip"
+    assert fetchers.ffmpeg_asset("gpl") == "ffmpeg-n9.1-58-gdc3fa0e87b-win64-gpl-shared-9.1.zip"
+    assert fetchers.FFMPEG_SHA256["lgpl"] == "ef7f4a6d1a268cdff484d0d92d44746401b04aa2bfa6d3da08fd56f84417b9e5"
+    assert fetchers.FFMPEG_SHA256["gpl"] == "590a5ed3a7ce224f96afeb0732ceff800e0e2f5beb889d912efb1756d44fe94f"
 
 
 def test_pinned_hash_is_enforced_without_reading_checksums_file(tmp_path, monkeypatch):
