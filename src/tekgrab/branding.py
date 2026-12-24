@@ -3,7 +3,7 @@
 APP_NAME = "TekGrab"
 APP_ID = APP_NAME.lower()
 APP_USER_MODEL_ID = "TekTribe.TekGrab"   # Windows taskbar identity
-APP_VERSION = "0.2.1"
+APP_VERSION = "0.2.2"
 ORG_NAME = APP_NAME
 GITHUB_REPO = "Napistu69/TekGrab"
 URL_GITHUB = f"https://github.com/{GITHUB_REPO}"

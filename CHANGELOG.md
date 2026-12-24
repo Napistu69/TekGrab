@@ -2,6 +2,12 @@
 
 All notable changes to TekGrab. Versions follow semantic versioning (major.minor.patch).
 
+## 0.2.2 (2026-12-24)
+- Settings → Appearance: clicking a built-in theme preset now clears saved custom colour overrides so the chosen theme takes effect immediately.
+- Jungle theme: unified the split title bar and About heading to spring-green "Tek" + white "Grab" to match the rest of the TekTribe suite.
+- Added a NOTICE file documenting PySide6/shiboken6 (LGPL-3.0), yt-dlp, and FFmpeg.
+- CI: upgraded GitHub Actions workflow steps off deprecated Node.js 20 majors.
+
 ## 0.2.1 (2026-12-17)
 - README: the Installer and portable zip are on the Releases page now (it said "from the next release on").
 - Jungle: a soft, rounded dark band now sits behind the text that was straight on the bright green background: the window title, the page headings and the lines under them, the Downloads row and its empty note, the Queue buttons and its empty note, and "Clear history". The Jungle colours are unchanged, and the band only appears where the background is bright, so Ember looks as before.
