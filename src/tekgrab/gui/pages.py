@@ -20,6 +20,13 @@ from .theme.layout import FlowColumns, SideBySide, header, hline, k as scale_k, 
 from .theme.band import BandLabel, band_row
 from .theme.widgets import ShrinkLabel, mgr
 from .theme.brand import AppLogo, SplitTitle
+
+TITLE_ROLES = ("accent", "action")
+THEME_TITLE_ROLES = {"jungle": ("action", "text")}   # Jungle: "Tek" in spring green #00FF7F, "Grab" in white
+
+
+def title_roles() -> tuple[str, str]:
+    return THEME_TITLE_ROLES.get(mgr().appearance.theme, TITLE_ROLES)
 from .theme.widgets import (AppMark, ElidedLabel, GlassCombo, GlassPanel, SegmentedControl, ThumbWidget, ToggleSwitch,
                             button, ibutton, icon_only, label)
 from .thumbs import hue_for
@@ -494,7 +501,8 @@ class AboutPage(QWidget):
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(3)
         row = FlowLayout(spacing=10)
-        title = SplitTitle.from_name(APP_NAME, "Tek")
+        first_role, second_role = title_roles()
+        title = SplitTitle.from_name(APP_NAME, "Tek", first_role=first_role, second_role=second_role)
         title.setProperty("role", "h1")
         row.addWidget(title)
         row.addWidget(label(f"v{APP_VERSION}", chip="accent"))

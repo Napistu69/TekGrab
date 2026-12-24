@@ -1,0 +1,22 @@
+TekGrab
+Copyright (c) 2026 TekTribe / Napištu. Licensed under the MIT License (see LICENSE).
+https://github.com/Napistu69/TekGrab  ·  https://overseer.ae
+
+TekGrab's own code is MIT licensed. It is built on these open-source parts:
+
+  * Qt 6 / Qt for Python (PySide6-Essentials, shiboken6) — GNU LGPL-3.0
+    https://www.qt.io/qt-for-python  ·  https://code.qt.io/cgit/pyside/pyside-setup.git
+    Documented TekTribe Glass UI toolkit, dynamically linked and shipped unmodified as
+    separate shared libraries in the one-folder Windows build so users may replace them
+    in compliance with LGPL-3.0.
+
+  * yt-dlp — The Unlicense (public domain)
+    https://github.com/yt-dlp/yt-dlp
+    Media extraction and download engine.
+
+  * FFmpeg (optional / user-supplied or bundled LGPL build) — GNU LGPL-2.1+
+    https://ffmpeg.org/
+    Container remuxing and audio/video conversion.
+
+TekGrab contains no telemetry and no accounts. It contacts the network only for the media
+URLs you ask it to download and the optional update check.

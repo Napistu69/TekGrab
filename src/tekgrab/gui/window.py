@@ -24,7 +24,7 @@ from ..settings import Settings, SmartPreset
 from ..stats import snapshot
 from ..updater import check_ytdlp, update_ytdlp
 from . import settings_pages, thumbs
-from .pages import AboutPage, DownloadPage, HistoryPage, QueuePage
+from .pages import AboutPage, DownloadPage, HistoryPage, QueuePage, title_roles
 from .tasks import QueueBridge, run_task
 from .theme.settings_kit import PreviewText
 from .theme.shell import SETTINGS, GlassShell, NavItem, SidebarAction, SidebarGroup
@@ -124,6 +124,10 @@ class TekGrabWindow(GlassShell):
         return ""
 
     def on_built(self):
+        tb = getattr(self, "titlebar", None)
+        if tb is not None and hasattr(getattr(tb, "title", None), "first_role"):
+            tb.title.first_role, tb.title.second_role = title_roles()
+            tb.title._refresh()
         self.refresh_monitor()
 
     @property
